@@ -38,7 +38,7 @@ return new class extends Migration {
             $table->text('follow_up_plan')->nullable();
             $table->foreignId('evaluated_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
-            $table->index(['self_evaluation_id', 'achievement_status']);
+            $table->index(['self_evaluation_id', 'achievement_status'], 'ser_eval_status_idx');
         });
 
         Schema::create('self_evaluation_evidences', function (Blueprint $table) {
