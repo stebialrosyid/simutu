@@ -51,6 +51,7 @@ export default function SelfEvaluationDetailPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [reviewNotes, setReviewNotes] = useState("");
   const [form, setForm] = useState({
     standard_indicator_id: "", achievement_status: "not_achieved", score: "",
     narrative: "", strengths: "", weaknesses: "", follow_up_plan: "",
@@ -133,6 +134,27 @@ export default function SelfEvaluationDetailPage() {
     }
   }
 
+  async function reviewEvaluation(decision: "verified" | "returned") {
+    if (decision === "returned" && reviewNotes.trim().length < 5) {
+      setError("Catatan wajib diisi minimal 5 karakter jika evaluasi dikembalikan.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      await api(`/self-evaluations/${id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ decision, review_notes: reviewNotes }),
+      });
+      setReviewNotes("");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Tinjauan gagal disimpan.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const editable = evaluation ? ["draft", "in_progress", "returned"].includes(evaluation.status) : false;
   const indicatorOptions = standards.flatMap(standard =>
     standard.indicators.map(indicator => ({
@@ -162,6 +184,15 @@ export default function SelfEvaluationDetailPage() {
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700">{statusLabels[evaluation.status] ?? evaluation.status}</span>
             </div>
             {evaluation.review_notes && <div className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Catatan peninjau: {evaluation.review_notes}</div>}
+            {evaluation.status === "submitted" && <div className="mt-5 border-t pt-4">
+              <label className="block text-sm font-medium">Catatan peninjau
+                <textarea rows={2} value={reviewNotes} onChange={e => setReviewNotes(e.target.value)} placeholder="Isi catatan jika perlu mengembalikan evaluasi..." className="mt-1 w-full rounded-lg border p-2.5"/>
+              </label>
+              <div className="mt-3 flex flex-wrap justify-end gap-2">
+                <button disabled={saving} onClick={() => void reviewEvaluation("returned")} className="rounded-lg border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-800 disabled:opacity-50">Kembalikan untuk Perbaikan</button>
+                <button disabled={saving} onClick={() => void reviewEvaluation("verified")} className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Verifikasi Evaluasi</button>
+              </div>
+            </div>}
           </section>
 
           <section className="overflow-hidden rounded-2xl border bg-white shadow-sm">
