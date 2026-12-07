@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class StandardController extends Controller
 {
@@ -131,17 +134,32 @@ class StandardController extends Controller
 
     public function importTemplate()
     {
-        $csv = implode(PHP_EOL, [
-            'standard_code,standard_title,source_type,source_name,reference_code,category,description,indicator_code,indicator_statement,target,measurement_unit,mapped_source_type,mapped_source_name,mapped_reference_code,mapped_reference_title,study_program_code',
-            'STD-001,Standar Kompetensi Lulusan,sn_dikti,Permendikbudristek SN Dikti,STD-SN-01,Pendidikan,Deskripsi standar,IND-001,"Rumusan indikator pertama",100%,Persen,accreditation,BAN-PT,LED-01,"Kriteria terkait",',
-            'STD-001,Standar Kompetensi Lulusan,sn_dikti,Permendikbudristek SN Dikti,STD-SN-01,Pendidikan,Deskripsi standar,IND-002,"Rumusan indikator kedua",80%,Persen,accreditation,LAMEMBA,KR-02,"Kriteria LAM terkait",S1-MNJ',
-            'STD-002,Standar Isi Pembelajaran,institutional,Standar Internal STEBIA,STD-INT-02,Pendidikan,Standar tambahan,,,,,,,,,',
-        ]) . PHP_EOL;
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Template Standar');
+        $headers = [
+            'standard_code', 'standard_title', 'source_type', 'source_name', 'reference_code',
+            'category', 'description', 'indicator_code', 'indicator_statement', 'target',
+            'measurement_unit', 'mapped_source_type', 'mapped_source_name',
+            'mapped_reference_code', 'mapped_reference_title', 'study_program_code',
+        ];
+        $sheet->fromArray($headers, null, 'A1');
+        $sheet->fromArray([
+            ['STD-001', 'Standar Kompetensi Lulusan', 'sn_dikti', 'Permendikbudristek SN Dikti', 'STD-SN-01', 'Pendidikan', 'Deskripsi standar', 'IND-001', 'Rumusan indikator pertama', '100%', 'Persen', 'accreditation', 'BAN-PT', 'LED-01', 'Kriteria terkait', null],
+            ['STD-001', 'Standar Kompetensi Lulusan', 'sn_dikti', 'Permendikbudristek SN Dikti', 'STD-SN-01', 'Pendidikan', 'Deskripsi standar', 'IND-002', 'Rumusan indikator kedua', '80%', 'Persen', 'accreditation', 'LAMEMBA', 'KR-02', 'Kriteria LAM terkait', 'S1-MNJ'],
+            ['STD-002', 'Standar Isi Pembelajaran', 'institutional', 'Standar Internal STEBIA', 'STD-INT-02', 'Pendidikan', 'Standar tambahan', null, null, null, null, null, null, null, null, null],
+        ], null, 'A2');
+        $sheet->freezePane('A2');
+        $sheet->getStyle('A1:P1')->getFont()->setBold(true);
+        foreach (range('A', 'P') as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
 
-        return response()->streamDownload(function () use ($csv) {
-            echo chr(239) . chr(187) . chr(191) . $csv;
-        }, 'template-impor-standar-simutu.csv', [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new Xlsx($spreadsheet))->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, 'template-impor-standar-simutu.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 
@@ -149,50 +167,62 @@ class StandardController extends Controller
     {
         $request->validate([
             'institution_id' => ['required', 'exists:institutions,id'],
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:10240'],
         ]);
 
-        $handle = fopen($request->file('file')->getRealPath(), 'r');
-        if (!$handle) {
-            return response()->json(['message' => 'File tidak dapat dibaca.'], 422);
-        }
+        $uploaded = $request->file('file');
+        $extension = strtolower($uploaded->getClientOriginalExtension());
+        $rawRows = [];
 
-        $firstLine = fgets($handle);
-        rewind($handle);
-        $delimiter = substr_count((string) $firstLine, ';') > substr_count((string) $firstLine, ',') ? ';' : ',';
-        $headers = fgetcsv($handle, 0, $delimiter);
-        if (!$headers) {
+        if ($extension === 'xlsx') {
+            try {
+                $spreadsheet = IOFactory::load($uploaded->getRealPath());
+                $rawRows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+                $spreadsheet->disconnectWorksheets();
+            } catch (\\Throwable $exception) {
+                return response()->json(['message' => 'File Excel tidak dapat dibaca. Pastikan menggunakan template .xlsx dari SIMUTU.'], 422);
+            }
+        } else {
+            $handle = fopen($uploaded->getRealPath(), 'r');
+            if (!$handle) {
+                return response()->json(['message' => 'File tidak dapat dibaca.'], 422);
+            }
+            $firstLine = fgets($handle);
+            rewind($handle);
+            $delimiter = substr_count((string) $firstLine, ';') > substr_count((string) $firstLine, ',') ? ';' : ',';
+            while (($values = fgetcsv($handle, 0, $delimiter)) !== false) {
+                $rawRows[] = $values;
+            }
             fclose($handle);
-            return response()->json(['message' => 'File CSV kosong atau formatnya tidak sesuai.'], 422);
         }
 
-        $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', trim($headers[0]));
+        if (count($rawRows) < 1) {
+            return response()->json(['message' => 'File kosong atau formatnya tidak sesuai.'], 422);
+        }
+
+        $headers = array_map(fn ($value) => trim((string) $value), array_shift($rawRows));
+        $headers[0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', $headers[0] ?? '');
         $required = ['standard_code', 'standard_title', 'source_type'];
         if (array_diff($required, $headers)) {
-            fclose($handle);
             return response()->json([
-                'message' => 'Kolom wajib tidak ditemukan. Unduh dan gunakan template SIMUTU.',
+                'message' => 'Kolom wajib tidak ditemukan. Unduh dan gunakan template Excel SIMUTU.',
                 'required_columns' => $required,
             ], 422);
         }
 
         $rows = [];
         $line = 1;
-        while (($values = fgetcsv($handle, 0, $delimiter)) !== false) {
+        foreach ($rawRows as $values) {
             $line++;
             if (count(array_filter($values, fn ($value) => trim((string) $value) !== '')) === 0) {
                 continue;
             }
             if (count($rows) >= 2000) {
-                fclose($handle);
                 return response()->json(['message' => 'Maksimal 2.000 baris per proses impor.'], 422);
             }
-            $rows[] = ['line' => $line, 'data' => array_combine(
-                $headers,
-                array_pad(array_slice($values, 0, count($headers)), count($headers), null)
-            )];
+            $normalized = array_pad(array_slice($values, 0, count($headers)), count($headers), null);
+            $rows[] = ['line' => $line, 'data' => array_combine($headers, $normalized)];
         }
-        fclose($handle);
 
         $allowedSources = ['sn_dikti', 'accreditation', 'institutional'];
         $errors = [];
