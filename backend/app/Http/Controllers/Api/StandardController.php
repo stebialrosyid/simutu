@@ -188,7 +188,7 @@ class StandardController extends Controller
                 }
                 fclose($handle);
             }
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             return response()->json(['message' => 'File tidak dapat dibaca. Gunakan template Excel indikator SIMUTU.'], 422);
         }
 
