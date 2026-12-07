@@ -103,7 +103,7 @@ export default function StandardsPage() {
       setImportFile(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Impor gagal. Periksa kembali file CSV.");
+      setError(e instanceof Error ? e.message : "Impor gagal. Periksa kembali file Excel atau CSV.");
     } finally {
       setImporting(false);
     }
@@ -119,7 +119,7 @@ export default function StandardsPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <div className="flex items-center gap-3">
             <Link href="/" className="rounded-lg border p-2 text-slate-600 hover:bg-slate-50" aria-label="Kembali ke dashboard"><ArrowLeft size={18}/></Link>
-            <div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">SIMUTU Institut</p><h1 className="text-xl font-bold">Standar Mutu</h1></div>
+            <div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">SIMUTU STEBIA</p><h1 className="text-xl font-bold">Standar Mutu</h1></div>
           </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setShowImport(value => !value)} className="flex items-center gap-2 rounded-lg border border-emerald-700 px-3 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"><FileSpreadsheet size={17}/> Impor Excel/CSV</button>
@@ -135,19 +135,19 @@ export default function StandardsPage() {
 
         {showImport && <form onSubmit={submitImport} className="mb-6 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
           <div className="mb-3 flex items-center gap-2"><FileSpreadsheet className="text-emerald-700" size={20}/><h2 className="font-semibold">Impor Standar Mutu secara Massal</h2></div>
-          <p className="mb-4 text-sm text-slate-600">Unduh template, isi data menggunakan Microsoft Excel atau aplikasi spreadsheet lain, lalu simpan sebagai CSV UTF-8 sebelum diunggah. Satu baris mewakili satu indikator atau satu pemetaan.</p>
+          <p className="mb-4 text-sm text-slate-600">Unduh template, isi data menggunakan Microsoft Excel atau aplikasi spreadsheet lain, lalu unggah langsung dalam format Excel (.xlsx). CSV UTF-8 juga tetap didukung sebagai alternatif. Satu baris mewakili satu indikator atau satu pemetaan.</p>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="text-sm font-medium">Institusi tujuan
               <select required value={importInstitutionId} onChange={e => setImportInstitutionId(e.target.value)} className="mt-1 w-full rounded-lg border p-2.5">
                 <option value="">Pilih institusi</option>{institutions.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}
               </select>
             </label>
-            <label className="text-sm font-medium">File CSV (maks. 10 MB)
-              <input required type="file" accept=".csv,.txt,text/csv" onChange={e => setImportFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full rounded-lg border p-2 text-sm"/>
+            <label className="text-sm font-medium">File Excel atau CSV (maks. 10 MB)
+              <input required type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onChange={e => setImportFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full rounded-lg border p-2 text-sm"/>
             </label>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <button type="button" onClick={() => void downloadFile("/standards/import-template", "template-impor-standar-simutu.csv")} className="flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline"><Download size={16}/> Unduh Template CSV</button>
+            <button type="button" onClick={() => void downloadFile("/standards/import-template", "template-impor-standar-simutu.xlsx")} className="flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline"><Download size={16}/> Unduh Template Excel (.xlsx)</button>
             <div className="flex gap-2">
               <button type="button" onClick={() => setShowImport(false)} className="rounded-lg border px-4 py-2 text-sm">Tutup</button>
               <button disabled={importing || !importFile || !importInstitutionId} className="flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><Upload size={16}/>{importing ? "Memproses..." : "Upload dan Impor"}</button>
