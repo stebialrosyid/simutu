@@ -57,7 +57,7 @@ export default function Home() {
   return (
     <div className="min-h-screen md:flex">
       <aside className={`${mobileMenu ? "block" : "hidden"} md:flex w-full md:w-64 bg-slate-950 text-white p-5 flex-col`}>
-        <div className="mb-8"><div className="text-2xl font-bold tracking-wide">SIMUTU</div><div className="text-xs text-slate-400 mt-1">Institut · Penjaminan Mutu</div></div>
+        <div className="mb-8"><div className="text-2xl font-bold tracking-wide">SIMUTU</div><div className="text-xs text-slate-400 mt-1">STEBIA · Penjaminan Mutu</div></div>
         <nav className="space-y-1 flex-1">
           {menu.map(([label, Icon], i) => label === "Standar Mutu" ? <a key={label} href="/standards" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : label === "Evaluasi Diri" ? <a key={label} href="/self-evaluations" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : <div key={label} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${i === 0 ? "bg-blue-600 text-white" : "text-slate-300"}`}><Icon size={17}/>{label}</div>)}
         </nav>
@@ -72,8 +72,8 @@ export default function Home() {
 
         <div className="p-5 md:p-8 max-w-7xl mx-auto">
           <div className="mb-7">
-            <p className="text-sm text-blue-700 font-semibold">SELAMAT DATANG</p>
-            <h1 className="text-2xl md:text-3xl font-bold mt-1">{data?.institution?.name || "SIMUTU Institut"}</h1>
+            <p className="text-sm text-blue-700 font-semibold">Selamat Datang</p>
+            <h1 className="text-2xl md:text-3xl font-bold mt-1">{"Sekolah Tinggi Ekonomi dan Bisnis Islam Al Rosyid Bojonegoro Jawa Timur"}</h1>
             <p className="text-slate-500 text-sm mt-2">Ringkasan pengelolaan penjaminan mutu perguruan tinggi.</p>
           </div>
 
@@ -87,7 +87,7 @@ export default function Home() {
           <section className="grid lg:grid-cols-3 gap-5 mt-6">
             <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
               <h2 className="font-semibold">Siklus Penjaminan Mutu</h2>
-              <p className="text-xs text-slate-500 mt-1">Kerangka kerja PPEPP institut</p>
+              <p className="text-xs text-slate-500 mt-1">Kerangka kerja PPEPP STEBIA</p>
               <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 mt-5">
                 {["Penetapan","Pelaksanaan","Evaluasi","Pengendalian","Peningkatan"].map((item, i) => <div key={item} className="rounded-xl bg-slate-50 border border-slate-200 p-3"><div className="text-xs text-blue-700 font-bold">0{i+1}</div><div className="text-sm font-semibold mt-2">{item}</div></div>)}
               </div>
