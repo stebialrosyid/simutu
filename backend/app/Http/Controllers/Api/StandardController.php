@@ -332,6 +332,7 @@ class StandardController extends Controller
 
     public function importIndicators(Request $request, Standard $standard)
     {
+        $version = $this->assertWorkingVersion($standard);
         $request->validate([
             'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:10240'],
         ]);
