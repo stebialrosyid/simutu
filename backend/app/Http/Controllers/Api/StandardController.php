@@ -179,7 +179,7 @@ class StandardController extends Controller
                 $spreadsheet = IOFactory::load($uploaded->getRealPath());
                 $rawRows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
                 $spreadsheet->disconnectWorksheets();
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 return response()->json(['message' => 'File Excel tidak dapat dibaca. Pastikan menggunakan template .xlsx dari SIMUTU.'], 422);
             }
         } else {
