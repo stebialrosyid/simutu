@@ -619,12 +619,21 @@ class StandardController extends Controller
                     ]
                 );
                 if ($standard->wasRecentlyCreated) {
+                    $version = $standard->versions()->create([
+                        'version_number' => 1,
+                        'status' => 'draft',
+                        'created_by' => $request->user()->id,
+                    ]);
+                    $standard->update(['working_version_id' => $version->id]);
                     $standardsCreated++;
                 }
 
+                $version = $standard->workingVersion;
+                abort_unless($version && $version->status === 'draft', 422, 'Impor hanya dapat dilakukan pada standar yang memiliki Draft aktif.');
+
                 if (!empty($data['indicator_code'])) {
                     $indicator = StandardIndicator::firstOrCreate(
-                        ['standard_id' => $standard->id, 'code' => trim($data['indicator_code'])],
+                        ['standard_id' => $standard->id, 'standard_version_id' => $version->id, 'code' => trim($data['indicator_code'])],
                         [
                             'statement' => trim($data['indicator_statement']),
                             'target' => $data['target'] ?: null,
