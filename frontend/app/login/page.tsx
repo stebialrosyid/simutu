@@ -32,7 +32,7 @@ export default function LoginPage() {
     <main className="min-h-screen flex items-center justify-center p-5 bg-slate-100">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200 p-8">
         <div className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center"><ShieldCheck/></div>
-        <h1 className="text-2xl font-bold mt-5">SIMUTU Institut</h1>
+        <h1 className="text-2xl font-bold mt-5">SIMUTU STEBIA</h1>
         <p className="text-sm text-slate-500 mt-1">Silakan masuk untuk melanjutkan.</p>
         <form onSubmit={submit} className="mt-7 space-y-4">
           <div><label className="text-sm font-medium">Email</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500"/></div>
