@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\\Http\\Controllers\\Api;
 
-use App\Http\Controllers\Controller;
-use App\Models\Institution;
-use App\Models\Faculty;
-use App\Models\StudyProgram;
-use App\Models\Unit;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\Institution;
+use App\\Models\\Faculty;
+use App\\Models\\StudyProgram;
+use App\\Models\\Unit;
+use Illuminate\\Http\\Request;
+use Illuminate\\Validation\\Rule;
 
 class OrganizationController extends Controller
 {
@@ -36,11 +36,33 @@ class OrganizationController extends Controller
     {
         $data = $request->validate([
             'institution_id' => ['required', 'exists:institutions,id'],
-            'code' => ['required', 'string', 'max:30'],
+            'code' => ['required', 'string', 'max:30', Rule::unique('faculties')->where('institution_id', $request->input('institution_id'))],
             'name' => ['required', 'string', 'max:150'],
         ]);
 
         return response()->json(Faculty::create($data), 201);
+    }
+
+    public function updateFaculty(Request $request, Faculty $faculty)
+    {
+        $data = $request->validate([
+            'institution_id' => ['required', 'exists:institutions,id'],
+            'code' => ['required', 'string', 'max:30', Rule::unique('faculties')->where('institution_id', $request->input('institution_id'))->ignore($faculty->id)],
+            'name' => ['required', 'string', 'max:150'],
+        ]);
+
+        $faculty->update($data);
+        return response()->json($faculty->load('institution:id,name'));
+    }
+
+    public function destroyFaculty(Faculty $faculty)
+    {
+        if ($faculty->studyPrograms()->exists()) {
+            return response()->json(['message' => 'Fakultas tidak dapat dihapus karena masih memiliki program studi. Pindahkan program studi terlebih dahulu.'], 422);
+        }
+
+        $faculty->delete();
+        return response()->json(['message' => 'Fakultas berhasil dihapus.']);
     }
 
     public function storeStudyProgram(Request $request)
@@ -57,6 +79,27 @@ class OrganizationController extends Controller
         return response()->json(StudyProgram::create($data), 201);
     }
 
+    public function updateStudyProgram(Request $request, StudyProgram $studyProgram)
+    {
+        $data = $request->validate([
+            'faculty_id' => ['required', 'exists:faculties,id'],
+            'code' => ['required', 'string', 'max:30', Rule::unique('study_programs')->where('faculty_id', $request->input('faculty_id'))->ignore($studyProgram->id)],
+            'pddikti_code' => ['nullable', 'string', 'max:20', 'regex:/^[0-9]+$/', Rule::unique('study_programs', 'pddikti_code')->ignore($studyProgram->id)],
+            'name' => ['required', 'string', 'max:150'],
+            'degree_level' => ['nullable', 'string', 'max:20'],
+            'accreditation_status' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $studyProgram->update($data);
+        return response()->json($studyProgram->load('faculty:id,name'));
+    }
+
+    public function destroyStudyProgram(StudyProgram $studyProgram)
+    {
+        $studyProgram->delete();
+        return response()->json(['message' => 'Program studi berhasil dihapus.']);
+    }
+
     public function storeUnit(Request $request)
     {
         $data = $request->validate([
@@ -67,5 +110,24 @@ class OrganizationController extends Controller
         ]);
 
         return response()->json(Unit::create($data), 201);
+    }
+
+    public function updateUnit(Request $request, Unit $unit)
+    {
+        $data = $request->validate([
+            'institution_id' => ['required', 'exists:institutions,id'],
+            'code' => ['required', 'string', 'max:30', Rule::unique('units')->where('institution_id', $request->input('institution_id'))->ignore($unit->id)],
+            'name' => ['required', 'string', 'max:150'],
+            'unit_type' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $unit->update($data);
+        return response()->json($unit->load('institution:id,name'));
+    }
+
+    public function destroyUnit(Unit $unit)
+    {
+        $unit->delete();
+        return response()->json(['message' => 'Unit kerja berhasil dihapus.']);
     }
 }
