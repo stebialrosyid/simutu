@@ -67,6 +67,7 @@ class SelfEvaluationController extends Controller
         abort_unless(in_array($selfEvaluation->status, ['draft', 'in_progress', 'returned'], true), 422, 'Evaluasi hanya dapat diubah ketika masih berupa draft, berjalan, atau dikembalikan.');
 
         $data = $request->validate([
+            'institution_id' => ['sometimes', 'required', 'exists:institutions,id'],
             'title' => ['sometimes', 'required', 'string', 'max:200'],
             'period_start' => ['sometimes', 'required', 'date'],
             'period_end' => ['sometimes', 'required', 'date'],
