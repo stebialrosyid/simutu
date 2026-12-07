@@ -13,7 +13,7 @@ type Standard = {
   title: string;
   category: string | null;
   status: "draft" | "active" | "archived";
-  indicators_count?: number;
+  indicators_count?: number;\n  source_type?: "sn_dikti" | "accreditation" | "institutional";
   institution?: Institution;
 };
 type Paginated<T> = { data: T[]; current_page: number; last_page: number; total: number };
