@@ -237,6 +237,8 @@ export default function StandardDetailPage() {
     }
   }
 
+  const canEditVersion = Boolean(standard?.working_version_id && standard.display_version?.id === standard.working_version_id);
+
   return (
     <main className="min-h-screen bg-slate-50">
       <header className="border-b bg-white px-5 py-4">
@@ -314,7 +316,7 @@ export default function StandardDetailPage() {
               </form>}
 
               {standard.indicators?.length ? <div className="divide-y">{standard.indicators.map((indicator, index) => <article key={indicator.id} className="p-5">
-                <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-semibold text-blue-700">{indicator.code || `Indikator ${index + 1}`}</p><p className="mt-1 font-medium text-slate-900">{indicator.statement}</p></div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{indicator.evidence_required ? "Bukti dukung wajib" : "Bukti dukung opsional"}</span><button type="button" onClick={() => startEditIndicator(indicator)} disabled={!canEditVersion} className="flex items-center gap-1 rounded-md border px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-40"><Pencil size={13}/> Edit</button><button type="button" onClick={() => void deleteIndicator(indicator)} disabled={!standard.working_version_id} className="flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-40"><Trash2 size={13}/> Hapus</button></div></div>
+                <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-semibold text-blue-700">{indicator.code || `Indikator ${index + 1}`}</p><p className="mt-1 font-medium text-slate-900">{indicator.statement}</p></div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{indicator.evidence_required ? "Bukti dukung wajib" : "Bukti dukung opsional"}</span><button type="button" onClick={() => startEditIndicator(indicator)} disabled={!canEditVersion} className="flex items-center gap-1 rounded-md border px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-40"><Pencil size={13}/> Edit</button><button type="button" onClick={() => void deleteIndicator(indicator)} disabled={!canEditVersion} className="flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-40"><Trash2 size={13}/> Hapus</button></div></div>
                 <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2"><div><span className="text-slate-500">Target: </span><span className="font-medium">{indicator.target || "Belum ditetapkan"}</span></div><div><span className="text-slate-500">Satuan: </span><span className="font-medium">{indicator.measurement_unit || "Belum ditetapkan"}</span></div></div>
                 <div className="mt-4 rounded-lg bg-slate-50 p-3">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pemetaan referensi</p><button type="button" onClick={() => startAddMapping(indicator)} disabled={!standard.working_version_id} className="rounded-md border bg-white px-2 py-1 text-xs font-medium hover:bg-slate-100 disabled:opacity-40">Tambah Pemetaan</button></div>
