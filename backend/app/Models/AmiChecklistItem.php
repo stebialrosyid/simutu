@@ -4,7 +4,7 @@ namespace App\\Models;
 
 use Illuminate\\Database\\Eloquent\\Model;
 use Illuminate\\Database\\Eloquent\\Relations\\BelongsTo;
-use Illuminate\\Database\\Eloquent\\Relations\\HasMany;
+use Illuminate\\Database\\Eloquent\\Relations\\MorphMany;
 
 class AmiChecklistItem extends Model
 {
@@ -19,5 +19,5 @@ class AmiChecklistItem extends Model
     public function standardVersion(): BelongsTo { return $this->belongsTo(StandardVersion::class); }
     public function indicator(): BelongsTo { return $this->belongsTo(StandardIndicator::class, 'standard_indicator_id'); }
     public function assessor(): BelongsTo { return $this->belongsTo(User::class, 'assessed_by'); }
-    public function evidences(): HasMany { return $this->hasMany(AmiEvidence::class, 'evidenceable_id')->where('evidenceable_type', self::class); }
+    public function evidences(): MorphMany { return $this->morphMany(AmiEvidence::class, 'evidenceable'); }
 }
