@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api, downloadFile } from "@/lib/api";
-import { ArrowLeft, Plus, RefreshCw, Search, FileSpreadsheet, Download, Upload } from "lucide-react";
+import { ArrowLeft, Plus, RefreshCw, Search, FileSpreadsheet, Download, Upload, Pencil, Trash2 } from "lucide-react";
 
 type Institution = { id: number; name: string };
 type Standard = {
@@ -31,6 +31,7 @@ export default function StandardsPage() {
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [showImport, setShowImport] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
@@ -74,17 +75,49 @@ export default function StandardsPage() {
     setSaving(true);
     setError("");
     try {
-      await api<Standard>("/standards", {
-        method: "POST",
+      await api<Standard>(editingId ? `/standards/${editingId}` : "/standards", {
+        method: editingId ? "PUT" : "POST",
         body: JSON.stringify({ ...form, institution_id: Number(form.institution_id) }),
       });
       setForm(current => ({ ...current, code: "", title: "", category: "", source_name: "", reference_code: "", description: "" }));
+      setEditingId(null);
       setShowForm(false);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Standar gagal disimpan.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  function startEdit(item: Standard) {
+    if (item.status !== "draft") {
+      setError("Standar Aktif/Arsip harus diubah melalui proses revisi agar riwayat mutu terjaga.");
+      return;
+    }
+    setEditingId(item.id);
+    setForm({
+      institution_id: String(item.institution?.id ?? institutions[0]?.id ?? ""),
+      code: item.code,
+      title: item.title,
+      category: item.category ?? "",
+      source_type: item.source_type ?? "institutional",
+      source_name: "",
+      reference_code: "",
+      description: "",
+    });
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function deleteStandard(item: Standard) {
+    if (!window.confirm(`Hapus standar ${item.code} — ${item.title}? Penghapusan hanya berhasil jika belum dipakai dalam Evaluasi Diri.`)) return;
+    setError("");
+    try {
+      await api<{ message: string }>(`/standards/${item.id}`, { method: "DELETE" });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Standar gagal dihapus.");
     }
   }
 
@@ -169,7 +202,7 @@ export default function StandardsPage() {
         </form>}
 
         {showForm && <form onSubmit={submit} className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
-          <h2 className="mb-4 font-semibold">Standar Baru</h2>
+          <h2 className="mb-4 font-semibold">{editingId ? "Edit Standar" : "Standar Baru"}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="text-sm font-medium">Institusi
               <select required value={form.institution_id} onChange={e => setForm({ ...form, institution_id: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5">
@@ -204,8 +237,8 @@ export default function StandardsPage() {
             </label>
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border px-4 py-2 text-sm">Batal</button>
-            <button disabled={saving || !institutions.length} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Menyimpan..." : "Simpan Standar"}</button>
+            <button type="button" onClick={() => { setShowForm(false); setEditingId(null); }} className="rounded-lg border px-4 py-2 text-sm">Batal</button>
+            <button disabled={saving || !institutions.length} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Menyimpan..." : editingId ? "Simpan Perubahan" : "Simpan Standar"}</button>
           </div>
         </form>}
 
@@ -236,8 +269,8 @@ export default function StandardsPage() {
           <div className="border-b px-5 py-4"><h2 className="font-semibold">Daftar Standar</h2><p className="mt-1 text-xs text-slate-500">{visible.length} standar ditampilkan</p></div>
           {loading ? <p className="p-8 text-center text-sm text-slate-500">Memuat data standar...</p> : visible.length ? <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Kode</th><th className="px-5 py-3">Standar</th><th className="px-5 py-3">Sumber</th><th className="px-5 py-3">Kategori</th><th className="px-5 py-3">Indikator</th><th className="px-5 py-3">Status</th></tr></thead>
-              <tbody className="divide-y">{visible.map(item => <tr key={item.id} className="hover:bg-slate-50"><td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-700">{item.code}</td><td className="min-w-64 px-5 py-4"><Link href={`/standards/${item.id}`} className="font-medium text-blue-700 hover:underline">{item.title}</Link><div className="mt-1 text-xs text-slate-500">{item.institution?.name ?? "Institusi"}</div></td><td className="px-5 py-4 text-slate-600">{item.source_type === "sn_dikti" ? "SN Dikti" : item.source_type === "accreditation" ? "BAN-PT/LAM" : "Internal"}</td><td className="px-5 py-4 text-slate-600">{item.category || "—"}</td><td className="px-5 py-4">{item.indicators_count ?? 0}</td><td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.status === "active" ? "bg-green-50 text-green-700" : item.status === "archived" ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-700"}`}>{item.status === "active" ? "Aktif" : item.status === "archived" ? "Arsip" : "Draft"}</span></td></tr>)}</tbody>
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Kode</th><th className="px-5 py-3">Standar</th><th className="px-5 py-3">Sumber</th><th className="px-5 py-3">Kategori</th><th className="px-5 py-3">Indikator</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Tindakan</th></tr></thead>
+              <tbody className="divide-y">{visible.map(item => <tr key={item.id} className="hover:bg-slate-50"><td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-700">{item.code}</td><td className="min-w-64 px-5 py-4"><Link href={`/standards/${item.id}`} className="font-medium text-blue-700 hover:underline">{item.title}</Link><div className="mt-1 text-xs text-slate-500">{item.institution?.name ?? "Institusi"}</div></td><td className="px-5 py-4 text-slate-600">{item.source_type === "sn_dikti" ? "SN Dikti" : item.source_type === "accreditation" ? "BAN-PT/LAM" : "Internal"}</td><td className="px-5 py-4 text-slate-600">{item.category || "—"}</td><td className="px-5 py-4">{item.indicators_count ?? 0}</td><td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.status === "active" ? "bg-green-50 text-green-700" : item.status === "archived" ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-700"}`}>{item.status === "active" ? "Aktif" : item.status === "archived" ? "Arsip" : "Draft"}</span></td><td className="px-5 py-4"><div className="flex gap-2"><button type="button" onClick={() => startEdit(item)} disabled={item.status !== "draft"} title={item.status !== "draft" ? "Standar aktif/arsip perlu proses revisi" : "Edit standar"} className="flex items-center gap-1 rounded-md border px-2 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-40"><Pencil size={13}/> Edit</button><button type="button" onClick={() => void deleteStandard(item)} className="flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"><Trash2 size={13}/> Hapus</button></div></td></tr>)}</tbody>
             </table>
           </div> : <div className="p-10 text-center"><p className="font-medium text-slate-700">Belum ada standar mutu</p><p className="mt-1 text-sm text-slate-500">Tambahkan standar pertama untuk mulai mengelola indikator mutu.</p></div>}
         </div>
