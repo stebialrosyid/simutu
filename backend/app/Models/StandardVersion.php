@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StandardVersion extends Model
 {
@@ -24,6 +25,11 @@ class StandardVersion extends Model
     public function standard(): BelongsTo
     {
         return $this->belongsTo(Standard::class);
+    }
+
+    public function indicators(): HasMany
+    {
+        return $this->hasMany(StandardIndicator::class, 'standard_version_id');
     }
 
     public function creator(): BelongsTo
