@@ -96,7 +96,7 @@ export default function StandardDetailPage() {
       measurement_unit: indicator.measurement_unit ?? "",
       evidence_required: indicator.evidence_required,
     });
-    setShowIndicatorForm(false);
+    setShowIndicatorForm(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
