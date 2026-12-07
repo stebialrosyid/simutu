@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Models;
+namespace App\\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\\Database\\Eloquent\\Model;
+use Illuminate\\Database\\Eloquent\\Relations\\BelongsTo;
+use Illuminate\\Database\\Eloquent\\Relations\\HasMany;
 
 class StandardIndicator extends Model
 {
@@ -23,5 +24,10 @@ class StandardIndicator extends Model
     public function standard(): BelongsTo
     {
         return $this->belongsTo(Standard::class);
+    }
+
+    public function mappings(): HasMany
+    {
+        return $this->hasMany(StandardIndicatorMapping::class);
     }
 }
