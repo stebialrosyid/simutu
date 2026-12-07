@@ -13,7 +13,8 @@ type Standard = {
   title: string;
   category: string | null;
   status: "draft" | "active" | "archived";
-  indicators_count?: number;\n  source_type?: "sn_dikti" | "accreditation" | "institutional";
+  indicators_count?: number;
+  source_type?: "sn_dikti" | "accreditation" | "institutional";
   institution?: Institution;
 };
 type Paginated<T> = { data: T[]; current_page: number; last_page: number; total: number };
@@ -27,7 +28,12 @@ export default function StandardsPage() {
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ institution_id: "", code: "", title: "", category: "", description: "" });
+  const [showImport, setShowImport] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importMessage, setImportMessage] = useState("");
+  const [importInstitutionId, setImportInstitutionId] = useState("");
+  const [form, setForm] = useState({ institution_id: "", code: "", title: "", category: "", source_type: "institutional", source_name: "", reference_code: "", description: "" });
 
   const load = useCallback(async () => {
     setLoading(true);
