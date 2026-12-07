@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\StandardController;
+use App\Http\Controllers\Api\SelfEvaluationController;
 
 Route::prefix('v1')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
@@ -39,5 +40,22 @@ Route::prefix('v1')->group(function () {
             Route::put('/standards/{standard}/indicators/{indicator}', [StandardController::class, 'updateIndicator']);
             Route::delete('/standards/{standard}/indicators/{indicator}', [StandardController::class, 'destroyIndicator']);
         });
+
+        Route::middleware('permission:self-evaluation.view')->group(function () {
+            Route::get('/self-evaluations', [SelfEvaluationController::class, 'index']);
+            Route::get('/self-evaluations/{selfEvaluation}', [SelfEvaluationController::class, 'show']);
+            Route::get('/self-evaluations/{selfEvaluation}/evidences/{evidence}/download', [SelfEvaluationController::class, 'downloadEvidence']);
+        });
+
+        Route::middleware('permission:self-evaluation.manage')->group(function () {
+            Route::post('/self-evaluations', [SelfEvaluationController::class, 'store']);
+            Route::put('/self-evaluations/{selfEvaluation}', [SelfEvaluationController::class, 'update']);
+            Route::post('/self-evaluations/{selfEvaluation}/results', [SelfEvaluationController::class, 'saveResult']);
+            Route::post('/self-evaluations/{selfEvaluation}/results/{result}/evidences', [SelfEvaluationController::class, 'uploadEvidence']);
+            Route::post('/self-evaluations/{selfEvaluation}/submit', [SelfEvaluationController::class, 'submit']);
+        });
+
+        Route::post('/self-evaluations/{selfEvaluation}/review', [SelfEvaluationController::class, 'review'])
+            ->middleware(['permission:self-evaluation.review', 'auth:sanctum']);
     });
 });
