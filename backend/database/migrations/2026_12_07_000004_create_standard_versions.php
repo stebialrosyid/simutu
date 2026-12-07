@@ -26,6 +26,8 @@ return new class extends Migration {
         Schema::table('standards', function (Blueprint $table) {
             $table->unsignedBigInteger('active_version_id')->nullable()->after('version');
             $table->unsignedBigInteger('working_version_id')->nullable()->after('active_version_id');
+            $table->index('active_version_id', 'standards_active_version_idx');
+            $table->index('working_version_id', 'standards_working_version_idx');
         });
 
         Schema::table('standard_indicators', function (Blueprint $table) {
@@ -73,8 +75,8 @@ return new class extends Migration {
     public function down(): void
     {
         Schema::table('standards', function (Blueprint $table) {
-            $table->dropForeign(['active_version_id']);
-            $table->dropForeign(['working_version_id']);
+            $table->dropIndex('standards_active_version_idx');
+            $table->dropIndex('standards_working_version_idx');
         });
 
         Schema::table('standard_indicators', function (Blueprint $table) {
