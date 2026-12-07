@@ -15,6 +15,9 @@ type Standard = {
   status: "draft" | "active" | "archived";
   indicators_count?: number;
   source_type?: "sn_dikti" | "accreditation" | "institutional";
+  source_name?: string | null;
+  reference_code?: string | null;
+  description?: string | null;
   institution?: Institution;
 };
 type Paginated<T> = { data: T[]; current_page: number; last_page: number; total: number };
@@ -102,9 +105,9 @@ export default function StandardsPage() {
       title: item.title,
       category: item.category ?? "",
       source_type: item.source_type ?? "institutional",
-      source_name: "",
-      reference_code: "",
-      description: "",
+      source_name: item.source_name ?? "",
+      reference_code: item.reference_code ?? "",
+      description: item.description ?? "",
     });
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
