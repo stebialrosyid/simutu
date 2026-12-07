@@ -42,6 +42,7 @@ class SelfEvaluationController extends Controller
         ]);
 
         $data['created_by'] = $request->user()->id;
+        $data['status'] = 'draft';
         $evaluation = SelfEvaluation::create($data);
 
         return response()->json($evaluation->load(['institution:id,name', 'creator:id,name']), 201);
