@@ -37,6 +37,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware('permission:standards.view')->group(function () {
             Route::get('/standards', [StandardController::class, 'index']);
             Route::get('/standards/import-template', [StandardController::class, 'importTemplate']);
+            Route::get('/standards/{standard}/indicators/import-template', [StandardController::class, 'indicatorImportTemplate']);
             Route::get('/standards/{standard}', [StandardController::class, 'show']);
         });
 
@@ -45,6 +46,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/standards/import', [StandardController::class, 'import']);
             Route::put('/standards/{standard}', [StandardController::class, 'update']);
             Route::post('/standards/{standard}/indicators', [StandardController::class, 'storeIndicator']);
+            Route::post('/standards/{standard}/indicators/import', [StandardController::class, 'importIndicators']);
             Route::put('/standards/{standard}/indicators/{indicator}', [StandardController::class, 'updateIndicator']);
             Route::delete('/standards/{standard}/indicators/{indicator}', [StandardController::class, 'destroyIndicator']);
         });
