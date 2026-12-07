@@ -24,6 +24,9 @@ export default function StandardsPage() {
   const [items, setItems] = useState<Standard[]>([]);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -109,9 +112,18 @@ export default function StandardsPage() {
     }
   }
 
-  const visible = items.filter(item =>
-    `${item.code} ${item.title} ${item.category ?? ""}`.toLowerCase().includes(search.toLowerCase())
-  );
+  const categories = ["Pendidikan", "Penelitian", "Pengabdian kepada Masyarakat", "Tata Kelola"];
+  const visible = items.filter(item => {
+    const matchesSearch = `${item.code} ${item.title} ${item.category ?? ""}`.toLowerCase().includes(search.toLowerCase());
+    return matchesSearch
+      && (!categoryFilter || item.category === categoryFilter)
+      && (!sourceFilter || item.source_type === sourceFilter)
+      && (!statusFilter || item.status === statusFilter);
+  });
+  const categoryCounts = categories.map(category => ({
+    category,
+    count: items.filter(item => item.category?.toLowerCase() === category.toLowerCase()).length,
+  }));
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -181,8 +193,11 @@ export default function StandardsPage() {
             <label className="text-sm font-medium">Kode referensi
               <input value={form.reference_code} onChange={e => setForm({ ...form, reference_code: e.target.value })} placeholder="Nomor standar / kriteria" className="mt-1 w-full rounded-lg border p-2.5"/>
             </label>
-            <label className="text-sm font-medium">Kategori
-              <input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="Pendidikan / Penelitian / Pengabdian" className="mt-1 w-full rounded-lg border p-2.5"/>
+            <label className="text-sm font-medium">Bidang standar
+              <select required value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5">
+                <option value="">Pilih bidang standar</option>
+                {categories.map(category => <option key={category} value={category}>{category}</option>)}
+              </select>
             </label>
             <label className="text-sm font-medium md:col-span-2">Deskripsi
               <textarea rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5"/>
@@ -194,8 +209,26 @@ export default function StandardsPage() {
           </div>
         </form>}
 
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1"><Search className="absolute left-3 top-3 text-slate-400" size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cari kode, nama, atau kategori standar..." className="w-full rounded-lg border bg-white py-2.5 pl-10 pr-3 text-sm"/></div>
+        <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {categoryCounts.map(({ category, count }) => <div key={category} className="rounded-xl border bg-white p-4">
+            <p className="text-xs font-medium text-slate-500">{category}</p>
+            <p className="mt-1 text-2xl font-bold text-slate-800">{count}</p>
+            <p className="text-xs text-slate-500">standar terdaftar</p>
+          </div>)}
+        </div>
+
+        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative sm:col-span-2"><Search className="absolute left-3 top-3 text-slate-400" size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cari kode, nama, atau bidang standar..." className="w-full rounded-lg border bg-white py-2.5 pl-10 pr-3 text-sm"/></div>
+          <select aria-label="Filter bidang standar" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)} className="rounded-lg border bg-white px-3 py-2.5 text-sm">
+            <option value="">Semua bidang</option>{categories.map(category => <option key={category} value={category}>{category}</option>)}
+          </select>
+          <select aria-label="Filter sumber standar" value={sourceFilter} onChange={e => setSourceFilter(e.target.value)} className="rounded-lg border bg-white px-3 py-2.5 text-sm">
+            <option value="">Semua sumber</option><option value="sn_dikti">SN Dikti</option><option value="accreditation">BAN-PT/LAM</option><option value="institutional">Internal</option>
+          </select>
+          <select aria-label="Filter status standar" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="rounded-lg border bg-white px-3 py-2.5 text-sm">
+            <option value="">Semua status</option><option value="draft">Draft</option><option value="active">Aktif</option><option value="archived">Arsip</option>
+          </select>
+          <button onClick={() => { setSearch(""); setCategoryFilter(""); setSourceFilter(""); setStatusFilter(""); }} className="rounded-lg border bg-white px-4 py-2.5 text-sm">Reset filter</button>
           <button onClick={() => void load()} className="flex items-center justify-center gap-2 rounded-lg border bg-white px-4 py-2.5 text-sm"><RefreshCw size={16}/> Muat ulang</button>
         </div>
 
