@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, Plus, RefreshCw, Pencil, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 
 type Institution = { id: number; name: string };
@@ -19,6 +19,18 @@ type Evaluation = {
 };
 type Page<T> = { data: T[]; total: number };
 
+
+function dateInputValue(value: string) {
+  const date = new Date(value);
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  const get = (type: string) => parts.find(part => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+function formatPeriodDate(value: string) {
+  return new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
+}
+
 const statusLabel: Record<string, string> = {
   draft: "Draft",
   in_progress: "Berjalan",
@@ -33,6 +45,7 @@ export default function SelfEvaluationsPage() {
   const [items, setItems] = useState<Evaluation[]>([]);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -73,11 +86,12 @@ export default function SelfEvaluationsPage() {
     setSaving(true);
     setError("");
     try {
-      await api("/self-evaluations", {
-        method: "POST",
+      await api(editingId ? `/self-evaluations/${editingId}` : "/self-evaluations", {
+        method: editingId ? "PUT" : "POST",
         body: JSON.stringify({ ...form, institution_id: Number(form.institution_id) }),
       });
       setForm(current => ({ ...current, title: "", period_start: "", period_end: "" }));
+      setEditingId(null);
       setShowForm(false);
       await load();
     } catch (e) {
@@ -87,15 +101,35 @@ export default function SelfEvaluationsPage() {
     }
   }
 
+  function startEdit(item: Evaluation) {
+    if (item.status !== "draft") return;
+    setEditingId(item.id);
+    setForm({ institution_id: String(item.institution?.id ?? ""), title: item.title, period_start: dateInputValue(item.period_start), period_end: dateInputValue(item.period_end) });
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function deleteEvaluation(item: Evaluation) {
+    if (item.status !== "draft") return;
+    if (!window.confirm(`Hapus evaluasi "${item.title}"? Seluruh penilaian dan bukti di dalam evaluasi ini juga akan dihapus.`)) return;
+    setError("");
+    try {
+      await api(`/self-evaluations/${item.id}`, { method: "DELETE" });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Evaluasi diri gagal dihapus.");
+    }
+  }
+
   return (
     <main className="min-h-screen bg-slate-50">
       <header className="border-b bg-white px-5 py-4">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <div className="flex items-center gap-3">
             <Link href="/" className="rounded-lg border p-2 text-slate-600 hover:bg-slate-50" aria-label="Kembali ke dashboard"><ArrowLeft size={18}/></Link>
-            <div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">SIMUTU Institut</p><h1 className="text-xl font-bold">Evaluasi Diri</h1></div>
+            <div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">SIMUTU STEBIA</p><h1 className="text-xl font-bold">Evaluasi Diri</h1></div>
           </div>
-          <button onClick={() => setShowForm(value => !value)} className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"><Plus size={17}/> Buat Evaluasi</button>
+          <button onClick={() => { setEditingId(null); setForm(current => ({ ...current, title: "", period_start: "", period_end: "" })); setShowForm(value => !value); }} className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"><Plus size={17}/> Buat Evaluasi</button>
         </div>
       </header>
 
@@ -104,7 +138,7 @@ export default function SelfEvaluationsPage() {
         {error && <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
         {showForm && <form onSubmit={submit} className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
-          <h2 className="mb-4 font-semibold">Periode Evaluasi Baru</h2>
+          <h2 className="mb-4 font-semibold">{editingId ? "Edit Periode Evaluasi" : "Periode Evaluasi Baru"}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="text-sm font-medium md:col-span-2">Institusi
               <select required value={form.institution_id} onChange={e => setForm({ ...form, institution_id: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5">
@@ -122,8 +156,8 @@ export default function SelfEvaluationsPage() {
             </label>
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border px-4 py-2 text-sm">Batal</button>
-            <button disabled={saving || !institutions.length} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Menyimpan..." : "Buat Evaluasi"}</button>
+            <button type="button" onClick={() => { setShowForm(false); setEditingId(null); }} className="rounded-lg border px-4 py-2 text-sm">Batal</button>
+            <button disabled={saving || !institutions.length} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Menyimpan..." : editingId ? "Simpan Perubahan" : "Buat Evaluasi"}</button>
           </div>
         </form>}
 
@@ -135,8 +169,8 @@ export default function SelfEvaluationsPage() {
           <div className="border-b px-5 py-4"><h2 className="font-semibold">Daftar Evaluasi Diri</h2><p className="mt-1 text-xs text-slate-500">{items.length} evaluasi tercatat</p></div>
           {loading ? <p className="p-8 text-center text-sm text-slate-500">Memuat evaluasi...</p> : items.length ? <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Nama Evaluasi</th><th className="px-5 py-3">Periode</th><th className="px-5 py-3">Indikator Dinilai</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Dibuat oleh</th></tr></thead>
-              <tbody className="divide-y">{items.map(item => <tr key={item.id} className="hover:bg-slate-50"><td className="min-w-64 px-5 py-4"><Link href={`/self-evaluations/${item.id}`} className="font-semibold text-blue-700 hover:underline">{item.title}</Link><div className="mt-1 text-xs text-slate-500">{item.institution?.name ?? "Institusi"}</div></td><td className="whitespace-nowrap px-5 py-4 text-slate-600">{item.period_start} – {item.period_end}</td><td className="px-5 py-4">{item.results_count}</td><td className="px-5 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{statusLabel[item.status] ?? item.status}</span></td><td className="px-5 py-4 text-slate-600">{item.creator?.name ?? "—"}</td></tr>)}</tbody>
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Nama Evaluasi</th><th className="px-5 py-3">Periode</th><th className="px-5 py-3">Indikator Dinilai</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Dibuat oleh</th><th className="px-5 py-3">Tindakan</th></tr></thead>
+              <tbody className="divide-y">{items.map(item => <tr key={item.id} className="hover:bg-slate-50"><td className="min-w-64 px-5 py-4"><Link href={`/self-evaluations/${item.id}`} className="font-semibold text-blue-700 hover:underline">{item.title}</Link><div className="mt-1 text-xs text-slate-500">{item.institution?.name ?? "Institusi"}</div></td><td className="whitespace-nowrap px-5 py-4 text-slate-600">{formatPeriodDate(item.period_start)} – {formatPeriodDate(item.period_end)}</td><td className="px-5 py-4">{item.results_count}</td><td className="px-5 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{statusLabel[item.status] ?? item.status}</span></td><td className="px-5 py-4 text-slate-600">{item.creator?.name ?? "—"}</td><td className="whitespace-nowrap px-5 py-4"><div className="flex gap-2"><button disabled={item.status !== "draft"} onClick={() => startEdit(item)} className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><Pencil size={13}/> Edit</button><button disabled={item.status !== "draft"} onClick={() => void deleteEvaluation(item)} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 disabled:cursor-not-allowed disabled:opacity-40"><Trash2 size={13}/> Hapus</button></div></td></tr>)}</tbody>
             </table>
           </div> : <div className="p-10 text-center"><p className="font-medium text-slate-700">Belum ada evaluasi diri</p><p className="mt-1 text-sm text-slate-500">Buat periode evaluasi untuk mulai menilai capaian standar mutu.</p></div>}
         </div>
