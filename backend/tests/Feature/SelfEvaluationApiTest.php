@@ -66,6 +66,17 @@ class SelfEvaluationApiTest extends TestCase
         $this->postJson("/api/v1/self-evaluations/{$evaluationId}/submit")
             ->assertOk()
             ->assertJsonPath('data.status', 'submitted');
+
+        $reviewer = User::factory()->create();
+        $reviewRole = Role::create(['name' => 'Peninjau Mutu']);
+        $reviewPermission = Permission::create(['name' => 'self-evaluation.review']);
+        $reviewRole->permissions()->attach($reviewPermission);
+        $reviewer->roles()->attach($reviewRole);
+
+        $this->actingAs($reviewer)->postJson("/api/v1/self-evaluations/{$evaluationId}/review", [
+            'decision' => 'verified',
+            'review_notes' => 'Evaluasi telah diperiksa.',
+        ])->assertOk()->assertJsonPath('data.status', 'verified');
     }
 
     public function test_user_without_permission_cannot_create_self_evaluation(): void
