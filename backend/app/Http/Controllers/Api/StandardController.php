@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api;
+namespace App\Http\Controllers\Api;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Standard;
-use App\\Models\\StandardIndicator;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Validator;
-use Illuminate\\Validation\\Rule;
+use App\Http\Controllers\Controller;
+use App\Models\Standard;
+use App\Models\StandardIndicator;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class StandardController extends Controller
 {
@@ -163,7 +163,7 @@ class StandardController extends Controller
             return response()->json(['message' => 'File CSV kosong atau formatnya tidak sesuai.'], 422);
         }
 
-        $headers[0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', trim($headers[0]));
+        $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', trim($headers[0]));
         $required = ['standard_code', 'standard_title', 'source_type'];
         if (array_diff($required, $headers)) {
             fclose($handle);
