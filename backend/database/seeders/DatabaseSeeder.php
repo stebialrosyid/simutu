@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
     {
         $institution = Institution::firstOrCreate(
             ['institution_code' => 'INST-001'],
-            ['name' => 'Institut Contoh', 'address' => 'Alamat Institut']
+            ['name' => env('SIMUTU_INSTITUTION_NAME', 'Institut Contoh'), 'address' => env('SIMUTU_INSTITUTION_ADDRESS', 'Alamat Institut')]
         );
 
         $permissions = [
@@ -35,10 +35,17 @@ class DatabaseSeeder extends Seeder
         $role = Role::firstOrCreate(['name' => 'Super Admin'], ['description' => 'Administrator sistem']);
         $role->permissions()->sync(Permission::pluck('id'));
 
-        $user = User::firstOrCreate(
-            ['email' => 'admin@simutu.test'],
-            ['name' => 'Administrator SIMUTU', 'password' => Hash::make('ChangeMe123!'), 'is_active' => true]
-        );
-        $user->roles()->syncWithoutDetaching([$role->id]);
+        // Never create a predictable administrator account in production.
+        if (app()->environment(['local', 'testing']) && env('SIMUTU_SEED_DEMO_ADMIN', true)) {
+            $user = User::firstOrCreate(
+                ['email' => env('SIMUTU_DEMO_ADMIN_EMAIL', 'admin@simutu.test')],
+                [
+                    'name' => 'Administrator SIMUTU',
+                    'password' => env('SIMUTU_DEMO_ADMIN_PASSWORD', 'ChangeMe123!'),
+                    'is_active' => true,
+                ]
+            );
+            $user->roles()->syncWithoutDetaching([$role->id]);
+        }
     }
 }
