@@ -30,11 +30,13 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('permission:standards.view')->group(function () {
             Route::get('/standards', [StandardController::class, 'index']);
+            Route::get('/standards/import-template', [StandardController::class, 'importTemplate']);
             Route::get('/standards/{standard}', [StandardController::class, 'show']);
         });
 
         Route::middleware('permission:standards.manage')->group(function () {
             Route::post('/standards', [StandardController::class, 'store']);
+            Route::post('/standards/import', [StandardController::class, 'import']);
             Route::put('/standards/{standard}', [StandardController::class, 'update']);
             Route::post('/standards/{standard}/indicators', [StandardController::class, 'storeIndicator']);
             Route::put('/standards/{standard}/indicators/{indicator}', [StandardController::class, 'updateIndicator']);
