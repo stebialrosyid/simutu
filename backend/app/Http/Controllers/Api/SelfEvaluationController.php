@@ -149,6 +149,8 @@ class SelfEvaluationController extends Controller
         $selfEvaluation->update([
             'status' => 'submitted',
             'submitted_at' => now(),
+            'reviewed_by' => null,
+            'reviewed_at' => null,
             'review_notes' => null,
         ]);
 
