@@ -20,7 +20,7 @@ class StandardController extends Controller
     public function index(Request $request)
     {
         $query = Standard::query()
-            ->with(['institution:id,name', 'workingVersion', 'activeVersion'])
+            ->with(['institution:id,name', 'workingVersion.indicators', 'activeVersion.indicators'])
             ->withCount(['indicators as indicators_count' => function ($q) {
                 $q->whereRaw('standard_indicators.standard_version_id = COALESCE(standards.working_version_id, standards.active_version_id)');
             }])
