@@ -37,7 +37,7 @@ return new class extends Migration {
                 $versionId = DB::table('standard_versions')->insertGetId([
                     'standard_id' => $standard->id,
                     'version_number' => max(1, (int) $standard->version),
-                    'status' => $standard->status === 'active' ? 'active' : 'draft',
+                    'status' => $standard->status,
                     'effective_date' => $standard->effective_date,
                     'created_by' => $standard->created_by,
                     'activated_by' => null,
@@ -51,8 +51,8 @@ return new class extends Migration {
                     ->update(['standard_version_id' => $versionId]);
 
                 DB::table('standards')->where('id', $standard->id)->update([
-                    'active_version_id' => $standard->status === 'active' ? $versionId : null,
-                    'working_version_id' => $standard->status === 'active' ? null : $versionId,
+                    'active_version_id' => $standard->status === 'draft' ? null : $versionId,
+                    'working_version_id' => $standard->status === 'draft' ? $versionId : null,
                 ]);
             });
         });
