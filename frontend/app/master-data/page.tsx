@@ -41,7 +41,8 @@ export default function MasterDataPage() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const value = (key: string) => String(form.get(key) || "").trim();
     let endpoint = "";
     let payload: Record<string, unknown> = {};
@@ -59,7 +60,7 @@ export default function MasterDataPage() {
     try {
       await api(endpoint, { method: "POST", body: JSON.stringify(payload) });
       setNotice((tab === "program" ? "Program studi" : tab === "faculty" ? "Fakultas" : "Unit kerja") + " berhasil ditambahkan.");
-      setShowForm(false); event.currentTarget.reset(); await load();
+      setShowForm(false); formElement.reset(); await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Data gagal disimpan."); }
     finally { setSaving(false); }
   }
