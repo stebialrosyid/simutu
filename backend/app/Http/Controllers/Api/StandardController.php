@@ -233,6 +233,7 @@ class StandardController extends Controller
     public function createRevision(Request $request, Standard $standard)
     {
         $data = $request->validate(['revision_reason' => ['required', 'string', 'min:5', 'max:3000']]);
+        abort_unless($standard->status === 'active', 422, 'Revisi baru hanya dapat dibuat dari standar yang berstatus Aktif.');
         abort_if($standard->working_version_id, 422, 'Masih ada revisi Draft yang belum diselesaikan.');
         $source = $standard->activeVersion;
         abort_unless($source, 422, 'Standar belum memiliki versi aktif yang dapat direvisi.');
