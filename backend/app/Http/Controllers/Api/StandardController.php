@@ -132,6 +132,172 @@ class StandardController extends Controller
         return response()->json(['message' => 'Indikator berhasil dihapus.']);
     }
 
+    public function indicatorImportTemplate()
+    {
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Template Indikator');
+        $headers = [
+            'indicator_code', 'indicator_statement', 'target', 'measurement_unit',
+            'evidence_required', 'mapped_source_type', 'mapped_source_name',
+            'mapped_reference_code', 'mapped_reference_title', 'study_program_code',
+        ];
+        $sheet->fromArray($headers, null, 'A1');
+        $sheet->fromArray([
+            ['IND-001', 'Contoh rumusan indikator terukur', '100%', 'Persen', 'yes', 'accreditation', 'BAN-PT', 'LED-01', 'Kriteria terkait', ''],
+            ['IND-002', 'Contoh rumusan indikator kedua', '80%', 'Persen', 'yes', 'accreditation', 'LAMEMBA', 'KR-02', 'Kriteria LAM terkait', 'ES'],
+        ], null, 'A2');
+        $sheet->freezePane('A2');
+        $sheet->getStyle('A1:J1')->getFont()->setBold(true);
+        foreach (range('A', 'J') as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new Xlsx($spreadsheet))->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, 'template-indikator-simutu.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    public function importIndicators(Request $request, Standard $standard)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:10240'],
+        ]);
+
+        $uploaded = $request->file('file');
+        $extension = strtolower($uploaded->getClientOriginalExtension());
+        try {
+            if ($extension === 'xlsx') {
+                $spreadsheet = IOFactory::load($uploaded->getRealPath());
+                $rawRows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+                $spreadsheet->disconnectWorksheets();
+            } else {
+                $handle = fopen($uploaded->getRealPath(), 'r');
+                if (!$handle) {
+                    return response()->json(['message' => 'File tidak dapat dibaca.'], 422);
+                }
+                $firstLine = fgets($handle);
+                rewind($handle);
+                $delimiter = substr_count((string) $firstLine, ';') > substr_count((string) $firstLine, ',') ? ';' : ',';
+                $rawRows = [];
+                while (($values = fgetcsv($handle, 0, $delimiter)) !== false) {
+                    $rawRows[] = $values;
+                }
+                fclose($handle);
+            }
+        } catch (\\Throwable $exception) {
+            return response()->json(['message' => 'File tidak dapat dibaca. Gunakan template Excel indikator SIMUTU.'], 422);
+        }
+
+        if (count($rawRows) < 2) {
+            return response()->json(['message' => 'File belum berisi baris indikator.'], 422);
+        }
+
+        $headers = array_map(fn ($value) => trim((string) $value), array_shift($rawRows));
+        $required = ['indicator_code', 'indicator_statement'];
+        if (array_diff($required, $headers)) {
+            return response()->json(['message' => 'Kolom wajib tidak ditemukan. Gunakan template indikator SIMUTU.', 'required_columns' => $required], 422);
+        }
+
+        $rows = [];
+        $errors = [];
+        foreach ($rawRows as $index => $values) {
+            if (count(array_filter($values, fn ($value) => trim((string) $value) !== '')) === 0) {
+                continue;
+            }
+            if (count($rows) >= 2000) {
+                return response()->json(['message' => 'Maksimal 2.000 baris per proses impor.'], 422);
+            }
+            $values = array_pad(array_slice($values, 0, count($headers)), count($headers), null);
+            $data = array_combine($headers, $values);
+            $line = $index + 2;
+            $validator = Validator::make($data, [
+                'indicator_code' => ['required', 'string', 'max:50'],
+                'indicator_statement' => ['required', 'string'],
+                'target' => ['nullable', 'string', 'max:100'],
+                'measurement_unit' => ['nullable', 'string', 'max:80'],
+                'evidence_required' => ['nullable', 'in:yes,no,1,0,true,false,ya,tidak'],
+                'mapped_source_type' => ['nullable', Rule::in(['sn_dikti', 'accreditation', 'institutional'])],
+                'mapped_source_name' => ['nullable', 'string', 'max:200'],
+                'mapped_reference_code' => ['nullable', 'string', 'max:100'],
+                'mapped_reference_title' => ['nullable', 'string', 'max:500'],
+                'study_program_code' => ['nullable', 'string', 'max:50'],
+            ]);
+            if ($validator->fails()) {
+                $errors[] = ['baris' => $line, 'kesalahan' => $validator->errors()->all()];
+                continue;
+            }
+            if (!empty($data['mapped_reference_code']) && empty($data['mapped_source_type'])) {
+                $errors[] = ['baris' => $line, 'kesalahan' => ['mapped_source_type wajib diisi jika pemetaan digunakan.']];
+                continue;
+            }
+            $rows[] = ['data' => $data, 'line' => $line];
+        }
+
+        if ($errors) {
+            return response()->json([
+                'message' => 'Impor dibatalkan karena ada data yang perlu diperbaiki.',
+                'errors' => array_slice($errors, 0, 50),
+                'error_count' => count($errors),
+            ], 422);
+        }
+        if (!$rows) {
+            return response()->json(['message' => 'Tidak ada baris indikator yang dapat diimpor.'], 422);
+        }
+
+        $summary = DB::transaction(function () use ($rows, $standard) {
+            $created = 0;
+            $skipped = 0;
+            $mappingsCreated = 0;
+            foreach ($rows as $row) {
+                $data = $row['data'];
+                $indicator = StandardIndicator::firstOrCreate(
+                    ['standard_id' => $standard->id, 'code' => trim($data['indicator_code'])],
+                    [
+                        'statement' => trim($data['indicator_statement']),
+                        'target' => $data['target'] ?: null,
+                        'measurement_unit' => $data['measurement_unit'] ?: null,
+                        'evidence_required' => in_array(strtolower(trim((string) ($data['evidence_required'] ?? 'yes'))), ['yes', '1', 'true', 'ya'], true),
+                        'sort_order' => 0,
+                    ]
+                );
+                $indicator->wasRecentlyCreated ? $created++ : $skipped++;
+
+                if (!empty($data['mapped_reference_code'])) {
+                    $mapping = DB::table('standard_indicator_mappings')->where([
+                        'standard_indicator_id' => $indicator->id,
+                        'source_type' => $data['mapped_source_type'],
+                        'reference_code' => trim($data['mapped_reference_code']),
+                        'study_program_code' => $data['study_program_code'] ?: null,
+                    ])->first();
+                    if (!$mapping) {
+                        DB::table('standard_indicator_mappings')->insert([
+                            'standard_indicator_id' => $indicator->id,
+                            'source_type' => $data['mapped_source_type'],
+                            'source_name' => $data['mapped_source_name'] ?: null,
+                            'reference_code' => trim($data['mapped_reference_code']),
+                            'reference_title' => $data['mapped_reference_title'] ?: null,
+                            'study_program_code' => $data['study_program_code'] ?: null,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                        $mappingsCreated++;
+                    }
+                }
+            }
+            return compact('created', 'skipped', 'mappingsCreated');
+        });
+
+        return response()->json([
+            'message' => 'Impor indikator selesai diproses.',
+            'summary' => $summary,
+            'rows_processed' => count($rows),
+        ]);
+    }
+
     public function importTemplate()
     {
         $spreadsheet = new Spreadsheet();
