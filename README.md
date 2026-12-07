@@ -17,7 +17,8 @@ Sistem Informasi Penjaminan Mutu Internal (SPMI) untuk pengelolaan standar, eval
 - `frontend/` — aplikasi web Next.js.
 - `docker-compose.yml` — layanan MySQL untuk pengembangan lokal.
 - `backend/.env.example` — contoh konfigurasi backend (aman untuk di-commit; bukan kredensial aktif).
-- `frontend/.env.local.example` — contoh konfigurasi frontend.
+- `frontend/.env.local.example` — contoh konfigurasi frontend lokal.
+- `backend/.env.production.example` dan `frontend/.env.production.example` — template awal untuk domain produksi; ganti semua domain dan kredensial contoh sebelum dipakai.
 
 ## Persyaratan
 
@@ -89,7 +90,7 @@ Akun ini hanya dibuat pada lingkungan lokal/pengujian. Password default hanya un
 
 ## Catatan konfigurasi autentikasi
 
-Starter kit saat ini menggunakan Sanctum dan contoh frontend yang menyimpan bearer token untuk menyederhanakan pengembangan awal. Untuk produksi, autentikasi sebaiknya disempurnakan menjadi pola Sanctum SPA berbasis cookie HttpOnly, HTTPS, CSRF, konfigurasi CORS dan stateful domains yang ketat. Jangan menyimpan token sensitif di localStorage untuk deployment produksi.
+Starter kit saat ini menggunakan Sanctum dengan bearer token yang disimpan frontend di localStorage untuk menyederhanakan pengembangan awal. **Ini belum merupakan konfigurasi autentikasi produksi yang direkomendasikan.** Sebelum digunakan dengan data nyata, migrasikan ke pola Sanctum SPA berbasis cookie HttpOnly, HTTPS, CSRF, konfigurasi CORS dan stateful domains yang ketat. Jangan menyimpan token sensitif di localStorage untuk deployment produksi.
 
 ## Keamanan sebelum produksi
 
@@ -147,4 +148,4 @@ Modul ini merupakan alur dasar, belum mencakup penugasan evaluasi otomatis per u
 
 ## Kontribusi dan deployment
 
-Pengembangan dilakukan melalui commit pada branch `main`. Sebelum deploy, tinjau perubahan, backup database, tarik kode terbaru di VPS, pasang dependensi, jalankan migration secara terencana, lalu build dan restart layanan. Perintah deployment spesifik akan disertakan setelah konfigurasi server dan mekanisme hosting ditetapkan.
+Pengembangan dilakukan melalui commit pada branch `main`. Sebelum deploy, tinjau perubahan, backup database, tarik kode terbaru di VPS, pasang dependensi, jalankan migration secara terencana, lalu build dan restart layanan. Template konfigurasi produksi tersedia sebagai `.env.production.example` di backend dan frontend. Salin menjadi file environment aktif pada server, ganti seluruh placeholder domain/password, atur `APP_KEY`, `APP_DEBUG=false`, HTTPS, dan hak akses direktori sebelum build/deploy. Perintah deployment spesifik akan disertakan setelah konfigurasi server dan mekanisme hosting ditetapkan.
