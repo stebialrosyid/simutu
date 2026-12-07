@@ -3,8 +3,8 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { api } from "@/lib/api";
-import { ArrowLeft, Plus, RefreshCw, Search } from "lucide-react";
+import { api, downloadFile } from "@/lib/api";
+import { ArrowLeft, Plus, RefreshCw, Search, FileSpreadsheet, Download, Upload } from "lucide-react";
 
 type Institution = { id: number; name: string };
 type Standard = {
@@ -41,6 +41,7 @@ export default function StandardsPage() {
       setInstitutions(orgs);
       if (!form.institution_id && orgs.length) {
         setForm(current => ({ ...current, institution_id: String(orgs[0].id) }));
+        setImportInstitutionId(String(orgs[0].id));
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : "Gagal memuat standar.";
@@ -68,13 +69,37 @@ export default function StandardsPage() {
         method: "POST",
         body: JSON.stringify({ ...form, institution_id: Number(form.institution_id) }),
       });
-      setForm(current => ({ ...current, code: "", title: "", category: "", description: "" }));
+      setForm(current => ({ ...current, code: "", title: "", category: "", source_name: "", reference_code: "", description: "" }));
       setShowForm(false);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Standar gagal disimpan.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function submitImport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!importFile || !importInstitutionId) return;
+    setImporting(true);
+    setError("");
+    setImportMessage("");
+    try {
+      const payload = new FormData();
+      payload.append("institution_id", importInstitutionId);
+      payload.append("file", importFile);
+      const result = await api<{ message: string; rows_processed: number; summary: { standardsCreated: number; indicatorsCreated: number; mappingsCreated: number } }>("/standards/import", {
+        method: "POST",
+        body: payload,
+      });
+      setImportMessage(`${result.message} ${result.summary.standardsCreated} standar, ${result.summary.indicatorsCreated} indikator, dan ${result.summary.mappingsCreated} pemetaan baru dari ${result.rows_processed} baris.`);
+      setImportFile(null);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impor gagal. Periksa kembali file CSV.");
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -90,7 +115,10 @@ export default function StandardsPage() {
             <Link href="/" className="rounded-lg border p-2 text-slate-600 hover:bg-slate-50" aria-label="Kembali ke dashboard"><ArrowLeft size={18}/></Link>
             <div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">SIMUTU Institut</p><h1 className="text-xl font-bold">Standar Mutu</h1></div>
           </div>
-          <button onClick={() => setShowForm(value => !value)} className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"><Plus size={17}/> Tambah Standar</button>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setShowImport(value => !value)} className="flex items-center gap-2 rounded-lg border border-emerald-700 px-3 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"><FileSpreadsheet size={17}/> Impor Excel/CSV</button>
+            <button onClick={() => setShowForm(value => !value)} className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"><Plus size={17}/> Tambah Standar</button>
+          </div>
         </div>
       </header>
 
@@ -98,6 +126,30 @@ export default function StandardsPage() {
         <p className="mb-6 text-sm text-slate-600">Kelola standar institusi dan pantau indikator yang menjadi dasar evaluasi diri serta Audit Mutu Internal.</p>
 
         {error && <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+
+  async function submitImport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!importFile || !importInstitutionId) return;
+    setImporting(true);
+    setError("");
+    setImportMessage("");
+    try {
+      const payload = new FormData();
+      payload.append("institution_id", importInstitutionId);
+      payload.append("file", importFile);
+      const result = await api<{ message: string; rows_processed: number; summary: { standardsCreated: number; indicatorsCreated: number; mappingsCreated: number } }>("/standards/import", {
+        method: "POST",
+        body: payload,
+      });
+      setImportMessage(`${result.message} ${result.summary.standardsCreated} standar, ${result.summary.indicatorsCreated} indikator, dan ${result.summary.mappingsCreated} pemetaan baru dari ${result.rows_processed} baris.`);
+      setImportFile(null);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impor gagal. Periksa kembali file CSV.");
+    } finally {
+      setImporting(false);
+    }
+  }
 
         {showForm && <form onSubmit={submit} className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
           <h2 className="mb-4 font-semibold">Standar Baru</h2>
@@ -113,8 +165,19 @@ export default function StandardsPage() {
             <label className="text-sm font-medium md:col-span-2">Nama standar
               <input required maxLength={200} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Masukkan nama standar" className="mt-1 w-full rounded-lg border p-2.5"/>
             </label>
+            <label className="text-sm font-medium">Sumber standar
+              <select value={form.source_type} onChange={e => setForm({ ...form, source_type: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5">
+                <option value="sn_dikti">SN Dikti</option><option value="accreditation">Akreditasi BAN-PT/LAM</option><option value="institutional">Standar internal institusi</option>
+              </select>
+            </label>
+            <label className="text-sm font-medium">Nama sumber / lembaga
+              <input value={form.source_name} onChange={e => setForm({ ...form, source_name: e.target.value })} placeholder="Contoh: Permendikbudristek / LAMEMBA" className="mt-1 w-full rounded-lg border p-2.5"/>
+            </label>
+            <label className="text-sm font-medium">Kode referensi
+              <input value={form.reference_code} onChange={e => setForm({ ...form, reference_code: e.target.value })} placeholder="Nomor standar / kriteria" className="mt-1 w-full rounded-lg border p-2.5"/>
+            </label>
             <label className="text-sm font-medium">Kategori
-              <input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="SN Dikti / Akreditasi / Internal" className="mt-1 w-full rounded-lg border p-2.5"/>
+              <input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="Pendidikan / Penelitian / Pengabdian" className="mt-1 w-full rounded-lg border p-2.5"/>
             </label>
             <label className="text-sm font-medium md:col-span-2">Deskripsi
               <textarea rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5"/>
@@ -135,8 +198,8 @@ export default function StandardsPage() {
           <div className="border-b px-5 py-4"><h2 className="font-semibold">Daftar Standar</h2><p className="mt-1 text-xs text-slate-500">{visible.length} standar ditampilkan</p></div>
           {loading ? <p className="p-8 text-center text-sm text-slate-500">Memuat data standar...</p> : visible.length ? <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Kode</th><th className="px-5 py-3">Standar</th><th className="px-5 py-3">Kategori</th><th className="px-5 py-3">Indikator</th><th className="px-5 py-3">Status</th></tr></thead>
-              <tbody className="divide-y">{visible.map(item => <tr key={item.id} className="hover:bg-slate-50"><td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-700">{item.code}</td><td className="min-w-64 px-5 py-4"><div className="font-medium">{item.title}</div><div className="mt-1 text-xs text-slate-500">{item.institution?.name ?? "Institusi"}</div></td><td className="px-5 py-4 text-slate-600">{item.category || "—"}</td><td className="px-5 py-4">{item.indicators_count ?? 0}</td><td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.status === "active" ? "bg-green-50 text-green-700" : item.status === "archived" ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-700"}`}>{item.status === "active" ? "Aktif" : item.status === "archived" ? "Arsip" : "Draft"}</span></td></tr>)}</tbody>
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Kode</th><th className="px-5 py-3">Standar</th><th className="px-5 py-3">Sumber</th><th className="px-5 py-3">Kategori</th><th className="px-5 py-3">Indikator</th><th className="px-5 py-3">Status</th></tr></thead>
+              <tbody className="divide-y">{visible.map(item => <tr key={item.id} className="hover:bg-slate-50"><td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-700">{item.code}</td><td className="min-w-64 px-5 py-4"><div className="font-medium">{item.title}</div><div className="mt-1 text-xs text-slate-500">{item.institution?.name ?? "Institusi"}</div></td><td className="px-5 py-4 text-slate-600">{item.source_type === "sn_dikti" ? "SN Dikti" : item.source_type === "accreditation" ? "BAN-PT/LAM" : "Internal"}</td><td className="px-5 py-4 text-slate-600">{item.category || "—"}</td><td className="px-5 py-4">{item.indicators_count ?? 0}</td><td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.status === "active" ? "bg-green-50 text-green-700" : item.status === "archived" ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-700"}`}>{item.status === "active" ? "Aktif" : item.status === "archived" ? "Arsip" : "Draft"}</span></td></tr>)}</tbody>
             </table>
           </div> : <div className="p-10 text-center"><p className="font-medium text-slate-700">Belum ada standar mutu</p><p className="mt-1 text-sm text-slate-500">Tambahkan standar pertama untuk mulai mengelola indikator mutu.</p></div>}
         </div>
