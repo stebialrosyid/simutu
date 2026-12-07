@@ -8,6 +8,7 @@ use App\Models\Faculty;
 use App\Models\StudyProgram;
 use App\Models\Unit;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class OrganizationController extends Controller
 {
@@ -23,7 +24,7 @@ class OrganizationController extends Controller
 
     public function studyPrograms()
     {
-        return StudyProgram::with('faculty:id,name')->orderBy('name')->paginate(20);
+        return StudyProgram::with('faculty:id,name')->orderBy('name')->paginate(100);
     }
 
     public function units()
@@ -46,7 +47,8 @@ class OrganizationController extends Controller
     {
         $data = $request->validate([
             'faculty_id' => ['required', 'exists:faculties,id'],
-            'code' => ['required', 'string', 'max:30'],
+            'code' => ['required', 'string', 'max:30', Rule::unique('study_programs')->where('faculty_id', $request->input('faculty_id'))],
+            'pddikti_code' => ['nullable', 'string', 'max:20', 'regex:/^[0-9]+$/', 'unique:study_programs,pddikti_code'],
             'name' => ['required', 'string', 'max:150'],
             'degree_level' => ['nullable', 'string', 'max:20'],
             'accreditation_status' => ['nullable', 'string', 'max:50'],
