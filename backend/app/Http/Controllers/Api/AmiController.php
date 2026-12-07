@@ -10,12 +10,23 @@ use App\\Models\\AmiFinding;
 use App\\Models\\Faculty;
 use App\\Models\\StudyProgram;
 use App\\Models\\Unit;
+use App\\Models\\User;
 use Illuminate\\Http\\Request;
 use Illuminate\\Support\\Facades\\DB;
 use Illuminate\\Validation\\Rule;
 
 class AmiController extends Controller
 {
+    public function options()
+    {
+        return response()->json([
+            'faculties' => Faculty::select('id', 'code', 'name')->orderBy('name')->get(),
+            'study_programs' => StudyProgram::select('id', 'faculty_id', 'code', 'name')->with('faculty:id,name')->orderBy('name')->get(),
+            'units' => Unit::select('id', 'code', 'name')->orderBy('name')->get(),
+            'users' => User::where('is_active', true)->select('id', 'name', 'email')->orderBy('name')->get(),
+        ]);
+    }
+
     public function index(Request $request)
     {
         $cycles = AmiCycle::query()
