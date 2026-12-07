@@ -3,7 +3,7 @@
 import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Paperclip, Send, Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, Paperclip, Send, Plus, RefreshCw, Pencil, Trash2 } from "lucide-react";
 import { api, downloadFile } from "@/lib/api";
 
 type Indicator = { id: number; code: string; statement: string; standard?: { code: string; title: string } };
@@ -58,6 +58,7 @@ export default function SelfEvaluationDetailPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [editingResultId, setEditingResultId] = useState<number | null>(null);
   const [reviewNotes, setReviewNotes] = useState("");
   const [form, setForm] = useState({
     standard_indicator_id: "", achievement_status: "not_achieved", score: "",
@@ -91,6 +92,42 @@ export default function SelfEvaluationDetailPage() {
     void load();
   }, [load, router]);
 
+  function startEditResult(result: Result) {
+    setEditingResultId(result.id);
+    setForm({
+      standard_indicator_id: String(result.indicator.id),
+      achievement_status: result.achievement_status,
+      score: result.score ?? "",
+      narrative: result.narrative ?? "",
+      strengths: result.strengths ?? "",
+      weaknesses: result.weaknesses ?? "",
+      follow_up_plan: result.follow_up_plan ?? "",
+    });
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelResultEdit() {
+    setEditingResultId(null);
+    setForm({ standard_indicator_id: "", achievement_status: "not_achieved", score: "", narrative: "", strengths: "", weaknesses: "", follow_up_plan: "" });
+    setShowForm(false);
+  }
+
+  async function deleteResult(result: Result) {
+    if (!window.confirm("Hapus penilaian indikator ini beserta dokumen bukti pendukungnya? Tindakan ini tidak dapat dibatalkan.")) return;
+    setSaving(true);
+    setError("");
+    try {
+      await api(`/self-evaluations/${id}/results/${result.id}`, { method: "DELETE" });
+      if (editingResultId === result.id) cancelResultEdit();
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Penilaian gagal dihapus.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function saveResult(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -101,6 +138,7 @@ export default function SelfEvaluationDetailPage() {
         body: JSON.stringify({ ...form, score: form.score === "" ? null : Number(form.score) }),
       });
       setForm({ standard_indicator_id: "", achievement_status: "not_achieved", score: "", narrative: "", strengths: "", weaknesses: "", follow_up_plan: "" });
+      setEditingResultId(null);
       setShowForm(false);
       await load();
     } catch (e) {
@@ -220,7 +258,7 @@ export default function SelfEvaluationDetailPage() {
             </div>
 
             {showForm && editable && <form onSubmit={saveResult} className="border-b bg-slate-50 p-5">
-              <h3 className="mb-4 font-semibold">Penilaian Indikator</h3>
+              <h3 className="mb-4 font-semibold">{editingResultId ? "Edit Penilaian Indikator" : "Penilaian Indikator"}</h3>
               <div className="grid gap-4 md:grid-cols-2">
                 <label className="text-sm font-medium md:col-span-2">Indikator standar
                   <select required value={form.standard_indicator_id} onChange={e => setForm({ ...form, standard_indicator_id: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2.5">
@@ -249,12 +287,16 @@ export default function SelfEvaluationDetailPage() {
                 </label>
               </div>
               <div className="mt-4 flex justify-end gap-2">
-                <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border bg-white px-4 py-2 text-sm">Batal</button>
-                <button disabled={saving || !indicatorOptions.length} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Menyimpan..." : "Simpan Penilaian"}</button>
+                <button type="button" onClick={cancelResultEdit} className="rounded-lg border bg-white px-4 py-2 text-sm">Batal</button>
+                <button disabled={saving || !indicatorOptions.length} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Menyimpan..." : editingResultId ? "Simpan Perubahan" : "Simpan Penilaian"}</button>
               </div>
             </form>}
 
             {evaluation.results.length ? <div className="divide-y">{evaluation.results.map(result => <article key={result.id} className="p-5">
+              {editable && <div className="mb-3 flex justify-end gap-2">
+                <button onClick={() => startEditResult(result)} className="flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"><Pencil size={14}/> Edit</button>
+                <button onClick={() => void deleteResult(result)} disabled={saving} className="flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"><Trash2 size={14}/> Hapus</button>
+              </div>
               <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-semibold text-blue-700">{result.indicator?.standard?.code} · {result.indicator?.code}</p><h3 className="mt-1 font-semibold">{result.indicator?.statement}</h3></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium">{achievementLabels[result.achievement_status] ?? result.achievement_status}</span></div>
               {result.score !== null && <p className="mt-2 text-sm text-slate-600">Skor: <strong>{result.score}</strong>/100</p>}
               {result.narrative && <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{result.narrative}</p>}
