@@ -69,12 +69,18 @@ class StandardController extends Controller
 
     public function show(Standard $standard)
     {
-        return $standard->load(['institution:id,name', 'indicators.mappings', 'creator:id,name']);
+        $standard->load(['institution:id,name', 'creator:id,name', 'versions.creator:id,name', 'versions.activator:id,name']);
+        $version = $standard->workingVersion ?? $standard->activeVersion;
+        $standard->setRelation('indicators', $version
+            ? $standard->indicators()->where('standard_version_id', $version->id)->with('mappings')->get()
+            : collect());
+        $standard->setAttribute('display_version', $version);
+        return $standard;
     }
 
     public function update(Request $request, Standard $standard)
     {
-        abort_unless($standard->status === 'draft', 422, 'Standar yang sudah aktif atau diarsipkan harus diubah melalui proses revisi.');
+        $this->assertWorkingVersion($standard);
 
         $data = $request->validate([
             'code' => ['sometimes', 'required', 'string', 'max:50', Rule::unique('standards')->where('institution_id', $standard->institution_id)->ignore($standard->id)],
@@ -90,7 +96,7 @@ class StandardController extends Controller
 
         $standard->update($data);
 
-        return $standard->fresh()->load(['institution:id,name', 'indicators.mappings']);
+        return $this->show($standard->fresh());
     }
 
     public function destroy(Standard $standard)
@@ -123,7 +129,7 @@ class StandardController extends Controller
             'sort_order' => ['sometimes', 'integer', 'min:0'],
         ]);
 
-        $indicator = $standard->indicators()->create($data);
+        $indicator = $standard->indicators()->create([...$data, 'standard_version_id' => $version->id]);
 
         return response()->json($indicator, 201);
     }
@@ -131,11 +137,11 @@ class StandardController extends Controller
     public function updateIndicator(Request $request, Standard $standard, StandardIndicator $indicator)
     {
         abort_unless($indicator->standard_id === $standard->id, 404);
-        abort_unless($standard->status === 'draft', 422, 'Indikator hanya dapat diubah saat standar berstatus Draft.');
+        $version = $this->assertWorkingVersion($standard, $indicator);
         abort_if(DB::table('self_evaluation_results')->where('standard_indicator_id', $indicator->id)->exists(), 422, 'Indikator sudah digunakan dalam Evaluasi Diri dan tidak dapat diubah.');
 
         $data = $request->validate([
-            'code' => ['sometimes', 'required', 'string', 'max:50', Rule::unique('standard_indicators')->where('standard_id', $standard->id)->ignore($indicator->id)],
+            'code' => ['sometimes', 'required', 'string', 'max:50', Rule::unique('standard_indicators')->where('standard_version_id', $version->id)->ignore($indicator->id)],
             'statement' => ['sometimes', 'required', 'string'],
             'target' => ['sometimes', 'nullable', 'string'],
             'measurement_unit' => ['sometimes', 'nullable', 'string', 'max:80'],
@@ -151,7 +157,7 @@ class StandardController extends Controller
     public function destroyIndicator(Standard $standard, StandardIndicator $indicator)
     {
         abort_unless($indicator->standard_id === $standard->id, 404);
-        abort_unless($standard->status === 'draft', 422, 'Indikator hanya dapat dihapus saat standar berstatus Draft.');
+        $this->assertWorkingVersion($standard, $indicator);
         abort_if(DB::table('self_evaluation_results')->where('standard_indicator_id', $indicator->id)->exists(), 422, 'Indikator sudah digunakan dalam Evaluasi Diri dan tidak dapat dihapus.');
         $indicator->delete();
 
@@ -161,7 +167,7 @@ class StandardController extends Controller
     public function storeMapping(Request $request, Standard $standard, StandardIndicator $indicator)
     {
         abort_unless($indicator->standard_id === $standard->id, 404);
-        abort_unless($standard->status === 'draft', 422, 'Pemetaan hanya dapat diubah saat standar berstatus Draft.');
+        $this->assertWorkingVersion($standard, $indicator);
 
         $data = $request->validate([
             'source_type' => ['required', Rule::in(['sn_dikti', 'accreditation', 'institutional'])],
@@ -195,10 +201,90 @@ class StandardController extends Controller
     public function destroyMapping(Standard $standard, StandardIndicator $indicator, StandardIndicatorMapping $mapping)
     {
         abort_unless($indicator->standard_id === $standard->id && $mapping->standard_indicator_id === $indicator->id, 404);
-        abort_unless($standard->status === 'draft', 422, 'Pemetaan hanya dapat dihapus saat standar berstatus Draft.');
+        $this->assertWorkingVersion($standard, $indicator);
 
         $mapping->delete();
         return response()->json(['message' => 'Pemetaan referensi berhasil dihapus.']);
+    }
+
+    private function assertWorkingVersion(Standard $standard, ?StandardIndicator $indicator = null): StandardVersion
+    {
+        $version = $standard->workingVersion;
+        abort_unless($version && $version->status === 'draft', 422, 'Tidak ada revisi Draft yang sedang dikerjakan. Buat revisi baru terlebih dahulu.');
+        if ($indicator) {
+            abort_unless($indicator->standard_id === $standard->id && $indicator->standard_version_id === $version->id, 422, 'Indikator bukan bagian dari versi Draft yang sedang dikerjakan.');
+        }
+        return $version;
+    }
+
+    public function createRevision(Request $request, Standard $standard)
+    {
+        $data = $request->validate(['revision_reason' => ['required', 'string', 'min:5', 'max:3000']]);
+        abort_if($standard->working_version_id, 422, 'Masih ada revisi Draft yang belum diselesaikan.');
+        $source = $standard->activeVersion;
+        abort_unless($source, 422, 'Standar belum memiliki versi aktif yang dapat direvisi.');
+
+        $version = DB::transaction(function () use ($request, $standard, $source, $data) {
+            $nextNumber = ((int) $standard->versions()->max('version_number')) + 1;
+            $draft = $standard->versions()->create([
+                'version_number' => $nextNumber,
+                'status' => 'draft',
+                'revision_reason' => $data['revision_reason'],
+                'created_by' => $request->user()->id,
+            ]);
+            $source->load('standard');
+            $indicators = StandardIndicator::where('standard_version_id', $source->id)->with('mappings')->get();
+            foreach ($indicators as $indicator) {
+                $copy = StandardIndicator::create([
+                    'standard_id' => $standard->id,
+                    'standard_version_id' => $draft->id,
+                    'code' => $indicator->code,
+                    'statement' => $indicator->statement,
+                    'target' => $indicator->target,
+                    'measurement_unit' => $indicator->measurement_unit,
+                    'evidence_required' => $indicator->evidence_required,
+                    'sort_order' => $indicator->sort_order,
+                ]);
+                foreach ($indicator->mappings as $mapping) {
+                    $copy->mappings()->create($mapping->only([
+                        'source_type', 'source_name', 'reference_code', 'reference_title', 'study_program_code',
+                    ]));
+                }
+            }
+            $standard->update(['working_version_id' => $draft->id, 'version' => $nextNumber]);
+            return $draft;
+        });
+
+        return response()->json(['message' => 'Draft revisi berhasil dibuat.', 'version' => $version->load('creator:id,name')], 201);
+    }
+
+    public function activateVersion(Request $request, Standard $standard, StandardVersion $version)
+    {
+        abort_unless($version->standard_id === $standard->id, 404);
+        abort_unless($version->status === 'draft' && $standard->working_version_id === $version->id, 422, 'Hanya versi Draft yang sedang dikerjakan dapat diaktifkan.');
+        $data = $request->validate(['effective_date' => ['required', 'date']]);
+        abort_if(!StandardIndicator::where('standard_version_id', $version->id)->exists(), 422, 'Tambahkan minimal satu indikator sebelum mengaktifkan standar.');
+
+        DB::transaction(function () use ($request, $standard, $version, $data) {
+            if ($standard->active_version_id) {
+                StandardVersion::whereKey($standard->active_version_id)->update(['status' => 'archived']);
+            }
+            $version->update([
+                'status' => 'active',
+                'effective_date' => $data['effective_date'],
+                'activated_by' => $request->user()->id,
+                'activated_at' => now(),
+            ]);
+            $standard->update([
+                'active_version_id' => $version->id,
+                'working_version_id' => null,
+                'version' => $version->version_number,
+                'status' => 'active',
+                'effective_date' => $data['effective_date'],
+            ]);
+        });
+
+        return response()->json(['message' => 'Versi standar berhasil diaktifkan.', 'version' => $version->fresh()]);
     }
 
     public function indicatorImportTemplate()
@@ -317,14 +403,14 @@ class StandardController extends Controller
             return response()->json(['message' => 'Tidak ada baris indikator yang dapat diimpor.'], 422);
         }
 
-        $summary = DB::transaction(function () use ($rows, $standard) {
+        $summary = DB::transaction(function () use ($rows, $standard, $version) {
             $created = 0;
             $skipped = 0;
             $mappingsCreated = 0;
             foreach ($rows as $row) {
                 $data = $row['data'];
                 $indicator = StandardIndicator::firstOrCreate(
-                    ['standard_id' => $standard->id, 'code' => trim($data['indicator_code'])],
+                    ['standard_id' => $standard->id, 'standard_version_id' => $version->id, 'code' => trim($data['indicator_code'])],
                     [
                         'statement' => trim($data['indicator_statement']),
                         'target' => $data['target'] ?: null,
