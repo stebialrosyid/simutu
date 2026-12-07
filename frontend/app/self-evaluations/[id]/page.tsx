@@ -7,7 +7,7 @@ import { ArrowLeft, Paperclip, Send, Plus, RefreshCw } from "lucide-react";
 import { api, downloadFile } from "@/lib/api";
 
 type Indicator = { id: number; code: string; statement: string; standard?: { code: string; title: string } };
-type Standard = { id: number; code: string; title: string; indicators: Indicator[] };
+type Standard = { id: number; code: string; title: string; working_version?: { indicators?: Indicator[] }; active_version?: { indicators?: Indicator[] } };
 type Evidence = { id: number; original_name: string; description: string | null; file_size: number };
 type Result = {
   id: number;
@@ -164,12 +164,15 @@ export default function SelfEvaluationDetailPage() {
   }
 
   const editable = evaluation ? ["draft", "in_progress", "returned"].includes(evaluation.status) : false;
-  const indicatorOptions = standards.flatMap(standard =>
-    standard.indicators.map(indicator => ({
+  const indicatorOptions = standards.flatMap(standard => {
+    // Evaluations use the active version. A draft standard without an active
+    // version may use its initial working draft.
+    const indicators = standard.active_version?.indicators ?? standard.working_version?.indicators ?? [];
+    return indicators.map(indicator => ({
       id: indicator.id,
       label: `${standard.code} · ${indicator.code} — ${indicator.statement}`,
-    }))
-  );
+    }));
+  });
 
   return (
     <main className="min-h-screen bg-slate-50">
