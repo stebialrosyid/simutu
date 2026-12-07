@@ -127,6 +127,24 @@ composer test
 
 Konfigurasi PHPUnit menggunakan SQLite in-memory. Pastikan ekstensi PHP `pdo_sqlite` tersedia pada mesin pengujian.
 
+## Modul Evaluasi Diri (fondasi awal)
+
+Sudah tersedia alur awal evaluasi diri yang mencakup pembuatan periode evaluasi, penilaian indikator standar, uraian kekuatan/kelemahan dan rencana tindak lanjut, unggah bukti secara privat, pengajuan, serta verifikasi atau pengembalian oleh peninjau.
+
+Endpoint utama:
+
+- `GET /api/v1/self-evaluations` dan `GET /api/v1/self-evaluations/{id}` — daftar dan detail evaluasi.
+- `POST /api/v1/self-evaluations` — membuat periode evaluasi.
+- `PUT /api/v1/self-evaluations/{id}` — memperbarui periode selama masih dapat diedit.
+- `POST /api/v1/self-evaluations/{id}/results` — menyimpan capaian indikator.
+- `POST /api/v1/self-evaluations/{id}/results/{result}/evidences` — unggah bukti (PDF, DOC/DOCX, XLS/XLSX, JPG/JPEG, PNG; maksimal 10 MB).
+- `POST /api/v1/self-evaluations/{id}/submit` — mengajukan evaluasi untuk ditinjau.
+- `POST /api/v1/self-evaluations/{id}/review` — verifikasi atau kembalikan dengan catatan.
+
+Bukti disimpan pada disk privat Laravel dan tidak dipublikasikan sebagai URL terbuka. Endpoint dilindungi permission `self-evaluation.view`, `self-evaluation.manage`, dan `self-evaluation.review`. Halaman daftar dan detail tersedia pada `/self-evaluations`.
+
+Modul ini merupakan alur dasar, belum mencakup penugasan evaluasi otomatis per unit/program studi, matriks pemetaan akreditasi, tanda tangan elektronik, atau dashboard rekap lintas unit. Pengaturan kewenangan per unit dan kebijakan retensi bukti harus dituntaskan sebelum produksi.
+
 ## Kontribusi dan deployment
 
 Pengembangan dilakukan melalui commit pada branch `main`. Sebelum deploy, tinjau perubahan, backup database, tarik kode terbaru di VPS, pasang dependensi, jalankan migration secara terencana, lalu build dan restart layanan. Perintah deployment spesifik akan disertakan setelah konfigurasi server dan mekanisme hosting ditetapkan.
