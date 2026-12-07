@@ -26,7 +26,9 @@ class DatabaseSeeder extends Seeder
             'self-evaluation.view' => 'Melihat evaluasi diri',
             'self-evaluation.manage' => 'Mengelola pengisian evaluasi diri',
             'self-evaluation.review' => 'Meninjau evaluasi diri',
-            'audit.manage' => 'Mengelola audit',
+            'audit.view' => 'Melihat modul Audit Mutu Internal',
+            'audit.manage' => 'Mengelola siklus dan pelaksanaan audit',
+            'audit.review' => 'Meninjau hasil audit dan memverifikasi tindak lanjut',
             'reports.view' => 'Melihat laporan',
         ];
 
