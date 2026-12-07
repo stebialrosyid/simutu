@@ -82,7 +82,7 @@ return new class extends Migration {
             $table->dropUnique('standard_version_indicator_code_unique');
             $table->dropIndex('standard_version_indicator_order_idx');
             $table->dropColumn('standard_version_id');
-            $table->unique(['standard_id', 'code']);
+            // Versioned indicators may share codes across revisions; do not recreate the old global unique index.
         });
 
         Schema::table('standards', function (Blueprint $table) {
