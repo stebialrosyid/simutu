@@ -200,7 +200,15 @@ export default function StandardDetailPage() {
                 <div className="flex flex-wrap gap-2"><button onClick={() => { setEditingIndicatorId(null); setIndicatorForm({ code: "", statement: "", target: "", measurement_unit: "", evidence_required: true }); setShowIndicatorForm(value => !value); }} className="flex items-center gap-2 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800"><Plus size={16}/> Tambah Indikator</button><button type="button" onClick={() => void downloadFile(`/standards/${params.id}/indicators/import-template`, "template-indikator-simutu.xlsx").catch(e => setError(e instanceof Error ? e.message : "Template gagal diunduh."))} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm font-medium"><Download size={16}/> Template Excel</button></div>
               </div>
 
-              {importMessage && <div className="border-b bg-green-50 px-5 py-3 text-sm text-green-800">{importMessage}</div>}\n              <form onSubmit={submitIndicatorImport} className="flex flex-col gap-3 border-b bg-slate-50 p-5 sm:flex-row sm:items-end"><label className="flex-1 text-sm font-medium">Impor banyak indikator dari Excel (.xlsx/.csv)<input name="indicator_file" type="file" accept=".xlsx,.csv,.txt" required className="mt-1 block w-full rounded-lg border bg-white p-2 text-sm font-normal"/></label><button disabled={importing} className="flex items-center justify-center gap-2 rounded-lg border bg-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><FileUp size={16}/>{importing ? "Mengimpor..." : "Impor Excel"}</button></form>}\n\n              {showIndicatorForm && <form onSubmit={submitIndicator} className="grid gap-4 border-b bg-slate-50 p-5 md:grid-cols-2">
+              {importMessage && <div className="border-b bg-green-50 px-5 py-3 text-sm text-green-800">{importMessage}</div>}
+              <form onSubmit={submitIndicatorImport} className="flex flex-col gap-3 border-b bg-slate-50 p-5 sm:flex-row sm:items-end">
+                <label className="flex-1 text-sm font-medium">Impor banyak indikator dari Excel (.xlsx/.csv)
+                  <input name="indicator_file" type="file" accept=".xlsx,.csv,.txt" required className="mt-1 block w-full rounded-lg border bg-white p-2 text-sm font-normal"/>
+                </label>
+                <button disabled={importing} className="flex items-center justify-center gap-2 rounded-lg border bg-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50">
+                  <FileUp size={16}/>{importing ? "Mengimpor..." : "Impor Excel"}
+                </button>
+              </form>\n\n              {showIndicatorForm && <form onSubmit={submitIndicator} className="grid gap-4 border-b bg-slate-50 p-5 md:grid-cols-2">
                 <label className="text-sm font-medium">Kode indikator
                   <input required maxLength={50} value={indicatorForm.code} onChange={e => setIndicatorForm({ ...indicatorForm, code: e.target.value })} placeholder="Contoh: IKU-001" className="mt-1 w-full rounded-lg border bg-white p-2.5"/>
                 </label>
