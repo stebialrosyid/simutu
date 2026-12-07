@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\Role;
 use App\Models\Permission;
 use App\Models\Institution;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -37,6 +36,8 @@ class DatabaseSeeder extends Seeder
 
         $role = Role::firstOrCreate(['name' => 'Super Admin'], ['description' => 'Administrator sistem']);
         $role->permissions()->sync(Permission::pluck('id'));
+
+        $this->call(StudyProgramSeeder::class);
 
         // Never create a predictable administrator account in production.
         if (app()->environment(['local', 'testing']) && env('SIMUTU_SEED_DEMO_ADMIN', true)) {
