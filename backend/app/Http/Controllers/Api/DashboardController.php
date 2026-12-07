@@ -11,12 +11,12 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         return response()->json([
-            'institution' => DB::table('institutions')->first(),
+            'institution' => DB::table('institutions')->orderBy('id')->first(),
             'summary' => [
                 'fakultas' => DB::table('faculties')->count(),
                 'program_studi' => DB::table('study_programs')->count(),
                 'unit_kerja' => DB::table('units')->count(),
-                'pengguna' => DB::table('users')->whereNull('deleted_at')->count(),
+                'pengguna' => DB::table('users')->count(),
             ],
             'recent_activity' => DB::table('activity_logs')
                 ->leftJoin('users', 'users.id', '=', 'activity_logs.user_id')
