@@ -8,6 +8,7 @@ use App\Models\SelfEvaluationEvidence;
 use App\Models\SelfEvaluationResult;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class SelfEvaluationController extends Controller
@@ -79,6 +80,25 @@ class SelfEvaluationController extends Controller
         $selfEvaluation->update($data);
 
         return $selfEvaluation->fresh()->load('institution:id,name');
+    }
+
+    public function destroy(SelfEvaluation $selfEvaluation)
+    {
+        abort_unless($selfEvaluation->status === 'draft', 422, 'Hanya evaluasi berstatus Draft yang dapat dihapus.');
+
+        $filePaths = $selfEvaluation->results()
+            ->with('evidences:id,self_evaluation_result_id,file_path')
+            ->get()
+            ->flatMap(fn ($result) => $result->evidences->pluck('file_path'))
+            ->all();
+
+        DB::transaction(fn () => $selfEvaluation->delete());
+
+        if ($filePaths) {
+            Storage::disk('local')->delete($filePaths);
+        }
+
+        return response()->json(['message' => 'Evaluasi diri berhasil dihapus.']);
     }
 
     public function saveResult(Request $request, SelfEvaluation $selfEvaluation)
