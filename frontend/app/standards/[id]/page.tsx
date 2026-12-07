@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { api, downloadFile } from "@/lib/api";
-import { ArrowLeft, Plus, RefreshCw, Pencil, Trash2, FileUp, Download, X } from "lucide-react";
+import { ArrowLeft, Plus, RefreshCw, Pencil, Trash2, FileUp, Download } from "lucide-react";
 
 type Mapping = {
   id: number;
@@ -146,12 +146,14 @@ export default function StandardDetailPage() {
     setSaving(true);
     setError("");
     try {
-      await api<Indicator>(`/standards/${params.id}/indicators`, {
-        method: "POST",
+      await api<Indicator>(editingIndicatorId ? `/standards/${params.id}/indicators/${editingIndicatorId}` : `/standards/${params.id}/indicators`, {
+        method: editingIndicatorId ? "PUT" : "POST",
         body: JSON.stringify(indicatorForm),
       });
       setIndicatorForm({ code: "", statement: "", target: "", measurement_unit: "", evidence_required: true });
       setShowIndicatorForm(false);
+      setEditingIndicatorId(null);
+      setImportMessage(editingIndicatorId ? "Indikator berhasil diperbarui." : "Indikator berhasil ditambahkan.");
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Indikator gagal disimpan.");
@@ -213,8 +215,8 @@ export default function StandardDetailPage() {
                 </label>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={indicatorForm.evidence_required} onChange={e => setIndicatorForm({ ...indicatorForm, evidence_required: e.target.checked })}/> Memerlukan bukti dukung</label>
                 <div className="flex justify-end gap-2 md:col-span-2">
-                  <button type="button" onClick={() => setShowIndicatorForm(false)} className="rounded-lg border bg-white px-4 py-2 text-sm">Batal</button>
-                  <button disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Menyimpan..." : "Simpan Indikator"}</button>
+                  <button type="button" onClick={() => { setShowIndicatorForm(false); setEditingIndicatorId(null); }} className="rounded-lg border bg-white px-4 py-2 text-sm">Batal</button>
+                  <button disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Menyimpan..." : editingIndicatorId ? "Simpan Perubahan" : "Simpan Indikator"}</button>
                 </div>
               </form>}
 
