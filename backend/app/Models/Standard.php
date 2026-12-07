@@ -1,16 +1,17 @@
 <?php
 
-namespace App\Models;
+namespace App\\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\\Database\\Eloquent\\Model;
+use Illuminate\\Database\\Eloquent\\Relations\\BelongsTo;
+use Illuminate\\Database\\Eloquent\\Relations\\HasMany;
 
 class Standard extends Model
 {
     protected $fillable = [
-        'institution_id', 'code', 'title', 'category', 'description',
-        'version', 'status', 'effective_date', 'created_by',
+        'institution_id', 'code', 'title', 'category', 'source_type',
+        'source_name', 'reference_code', 'description', 'version',
+        'status', 'effective_date', 'created_by',
     ];
 
     protected function casts(): array
