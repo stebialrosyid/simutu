@@ -66,6 +66,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware('permission:self-evaluation.manage')->group(function () {
             Route::post('/self-evaluations', [SelfEvaluationController::class, 'store']);
             Route::put('/self-evaluations/{selfEvaluation}', [SelfEvaluationController::class, 'update']);
+            Route::delete('/self-evaluations/{selfEvaluation}', [SelfEvaluationController::class, 'destroy']);
             Route::post('/self-evaluations/{selfEvaluation}/results', [SelfEvaluationController::class, 'saveResult']);
             Route::post('/self-evaluations/{selfEvaluation}/results/{result}/evidences', [SelfEvaluationController::class, 'uploadEvidence']);
             Route::post('/self-evaluations/{selfEvaluation}/submit', [SelfEvaluationController::class, 'submit']);
