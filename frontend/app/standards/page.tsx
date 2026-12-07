@@ -133,6 +133,29 @@ export default function StandardsPage() {
 
         {error && <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
+        {showImport && <form onSubmit={submitImport} className="mb-6 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
+          <div className="mb-3 flex items-center gap-2"><FileSpreadsheet className="text-emerald-700" size={20}/><h2 className="font-semibold">Impor Standar Mutu secara Massal</h2></div>
+          <p className="mb-4 text-sm text-slate-600">Unduh template, isi data menggunakan Microsoft Excel atau aplikasi spreadsheet lain, lalu simpan sebagai CSV UTF-8 sebelum diunggah. Satu baris mewakili satu indikator atau satu pemetaan.</p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="text-sm font-medium">Institusi tujuan
+              <select required value={importInstitutionId} onChange={e => setImportInstitutionId(e.target.value)} className="mt-1 w-full rounded-lg border p-2.5">
+                <option value="">Pilih institusi</option>{institutions.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-medium">File CSV (maks. 10 MB)
+              <input required type="file" accept=".csv,.txt,text/csv" onChange={e => setImportFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full rounded-lg border p-2 text-sm"/>
+            </label>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <button type="button" onClick={() => void downloadFile("/standards/import-template", "template-impor-standar-simutu.csv")} className="flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline"><Download size={16}/> Unduh Template CSV</button>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setShowImport(false)} className="rounded-lg border px-4 py-2 text-sm">Tutup</button>
+              <button disabled={importing || !importFile || !importInstitutionId} className="flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><Upload size={16}/>{importing ? "Memproses..." : "Upload dan Impor"}</button>
+            </div>
+          </div>
+          {importMessage && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{importMessage}</p>}
+        </form>}
+
   async function submitImport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!importFile || !importInstitutionId) return;
