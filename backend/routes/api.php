@@ -50,6 +50,9 @@ Route::prefix('v1')->group(function () {
             Route::post('/standards/{standard}/indicators/import', [StandardController::class, 'importIndicators']);
             Route::put('/standards/{standard}/indicators/{indicator}', [StandardController::class, 'updateIndicator']);
             Route::delete('/standards/{standard}/indicators/{indicator}', [StandardController::class, 'destroyIndicator']);
+            Route::post('/standards/{standard}/indicators/{indicator}/mappings', [StandardController::class, 'storeMapping']);
+            Route::put('/standards/{standard}/indicators/{indicator}/mappings/{mapping}', [StandardController::class, 'updateMapping']);
+            Route::delete('/standards/{standard}/indicators/{indicator}/mappings/{mapping}', [StandardController::class, 'destroyMapping']);
         });
 
         Route::middleware('permission:self-evaluation.view')->group(function () {
