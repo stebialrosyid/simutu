@@ -28,43 +28,40 @@ Sistem Informasi Penjaminan Mutu Internal (SPMI) untuk pengelolaan standar, eval
 
 ## Menjalankan backend (pengembangan lokal)
 
-1. Siapkan proyek Laravel 12 pada direktori `backend` jika belum ada kerangka Laravel:
+1. Clone repositori, lalu siapkan backend:
 
    ```bash
    cd backend
-   composer create-project laravel/laravel . "^12.0"
-   composer require laravel/sanctum
-   php artisan install:api
-   ```
-
-   Jika file starter kit sudah berada di direktori tersebut, pastikan file aplikasi starter kit tetap dipertahankan saat menyiapkan kerangka Laravel; jangan menimpa file proyek secara membabi buta.
-
-2. Salin konfigurasi contoh dan sesuaikan database:
-
-   ```bash
+   composer install
    cp .env.example .env
-   ```
-
-   Atur `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` sesuai MySQL lokal. Buat application key:
-
-   ```bash
    php artisan key:generate
    ```
 
-3. Jalankan MySQL. Dari root repositori, layanan database dapat dijalankan dengan:
+   Direktori backend sekarang sudah memiliki kerangka minimum Laravel 12 dan dependensi Sanctum di `composer.json`; **jangan menjalankan `composer create-project` atau `php artisan install:api` lagi**, karena akan berpotensi menimpa/menambah file yang sudah disediakan.
+
+2. Siapkan MySQL. Dari root repositori, buat file `.env` untuk Docker Compose (file ini tidak boleh di-commit):
+
+   ```dotenv
+   DB_PASSWORD=password-kuat-untuk-user
+   DB_ROOT_PASSWORD=password-kuat-untuk-root
+   ```
+
+   Jalankan database:
 
    ```bash
    docker compose up -d
    ```
 
-   Pastikan konfigurasi database di `.env` cocok dengan kredensial pada `docker-compose.yml`.
+   Pastikan nilai `DB_PASSWORD` di `backend/.env` sama dengan nilai pada root `.env`. Konfigurasi database backend: database `simutu_institut`, username `simutu_user`, host `127.0.0.1`, port `3306`.
 
-4. Jalankan migration, seeder, dan server API:
+3. Jalankan migration dan seed data awal:
 
    ```bash
    php artisan migrate --seed
    php artisan serve
    ```
+
+   API lokal berjalan di `http://localhost:8000`. Seeder membuat akun administrator contoh hanya ketika `APP_ENV=local` atau `testing`; kredensialnya tercantum di bawah.
 
    API lokal berjalan di `http://localhost:8000`.
 
@@ -88,7 +85,7 @@ Seeder starter kit membuat akun contoh:
 - Email: `admin@simutu.test`
 - Password: `ChangeMe123!`
 
-Akun ini hanya untuk lingkungan lokal/pengembangan. **Segera ganti atau nonaktifkan sebelum deployment**, dan jangan gunakan kredensial contoh di server publik.
+Akun ini hanya dibuat pada lingkungan lokal/pengujian. Password default hanya untuk mesin pengembangan; ganti segera dan jangan gunakan kredensial contoh di server publik. Pada produksi, seeder tidak membuat akun admin otomatis. Buat akun admin produksi melalui proses provisioning terkontrol sebelum aplikasi dibuka.
 
 ## Catatan konfigurasi autentikasi
 
@@ -103,8 +100,6 @@ Starter kit saat ini menggunakan Sanctum dan contoh frontend yang menyimpan bear
 - Terapkan backup database dan berkas bukti secara rutin, serta uji proses pemulihannya.
 - Tambahkan otorisasi per peran dan unit, audit trail yang memadai, validasi unggahan, pembatasan akses dokumen, dan pengujian keamanan sebelum dipakai dengan data nyata.
 - Pertahankan riwayat audit dan versi instrumen/standar; jangan menghapus catatan audit yang sudah disahkan.
-
-## Pengembangan berikutnya
 
 ## Modul standar mutu (fondasi awal)
 
@@ -121,6 +116,16 @@ Endpoint utama:
 Fitur ini masih fondasi CRUD. Versioning standar yang immutable, alur persetujuan, pemetaan resmi SN Dikti dan instrumen akreditasi, serta pembatasan akses berdasarkan unit belum selesai. Sebelum dipakai untuk data institusi, lengkapi pengujian integrasi dan uji alur persetujuan.
 
 Prioritas berikutnya: pemetaan SN Dikti/akreditasi/standar internal, evaluasi diri, perencanaan dan pelaksanaan AMI, bukti audit, temuan dan verifikasi tindak lanjut, RTM, PPEPP, notifikasi, serta ekspor laporan PDF/Excel. Setiap alur perlu diuji dengan skenario pengguna dan persetujuan berjenjang.
+
+## Menjalankan pengujian backend
+
+Dari direktori `backend`, jalankan:
+
+```bash
+composer test
+```
+
+Konfigurasi PHPUnit menggunakan SQLite in-memory. Pastikan ekstensi PHP `pdo_sqlite` tersedia pada mesin pengujian.
 
 ## Kontribusi dan deployment
 
