@@ -83,7 +83,10 @@ class StandardController extends Controller
     public function show(Standard $standard)
     {
         $standard->load(['institution:id,name', 'creator:id,name', 'versions.creator:id,name', 'versions.activator:id,name']);
-        $version = $standard->workingVersion ?? $standard->activeVersion;
+        $requestedVersionId = request()->query('version_id');
+        $version = $requestedVersionId
+            ? $standard->versions()->whereKey($requestedVersionId)->firstOrFail()
+            : ($standard->workingVersion ?? $standard->activeVersion);
         $standard->setRelation('indicators', $version
             ? $standard->indicators()->where('standard_version_id', $version->id)->with('mappings')->get()
             : collect());
