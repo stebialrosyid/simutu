@@ -156,30 +156,6 @@ export default function StandardsPage() {
           {importMessage && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{importMessage}</p>}
         </form>}
 
-  async function submitImport(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!importFile || !importInstitutionId) return;
-    setImporting(true);
-    setError("");
-    setImportMessage("");
-    try {
-      const payload = new FormData();
-      payload.append("institution_id", importInstitutionId);
-      payload.append("file", importFile);
-      const result = await api<{ message: string; rows_processed: number; summary: { standardsCreated: number; indicatorsCreated: number; mappingsCreated: number } }>("/standards/import", {
-        method: "POST",
-        body: payload,
-      });
-      setImportMessage(`${result.message} ${result.summary.standardsCreated} standar, ${result.summary.indicatorsCreated} indikator, dan ${result.summary.mappingsCreated} pemetaan baru dari ${result.rows_processed} baris.`);
-      setImportFile(null);
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Impor gagal. Periksa kembali file CSV.");
-    } finally {
-      setImporting(false);
-    }
-  }
-
         {showForm && <form onSubmit={submit} className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
           <h2 className="mb-4 font-semibold">Standar Baru</h2>
           <div className="grid gap-4 md:grid-cols-2">
