@@ -1,0 +1,258 @@
+<?php
+
+namespace App\\Http\\Controllers\\Api;
+
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\AmiCycle;
+use App\\Models\\AmiAssignment;
+use App\\Models\\AmiChecklistItem;
+use App\\Models\\AmiFinding;
+use App\\Models\\Faculty;
+use App\\Models\\StudyProgram;
+use App\\Models\\Unit;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Validation\\Rule;
+
+class AmiController extends Controller
+{
+    public function index(Request $request)
+    {
+        $cycles = AmiCycle::query()
+            ->with(['institution:id,name', 'creator:id,name'])
+            ->withCount('assignments')
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->latest()
+            ->paginate(min((int) $request->input('per_page', 20), 100));
+
+        return response()->json($cycles);
+    }
+
+    public function storeCycle(Request $request)
+    {
+        $data = $request->validate([
+            'institution_id' => ['required', 'exists:institutions,id'],
+            'code' => ['required', 'string', 'max:40'],
+            'title' => ['required', 'string', 'max:200'],
+            'academic_year' => ['nullable', 'string', 'max:20'],
+            'period_start' => ['required', 'date'],
+            'period_end' => ['required', 'date', 'after_or_equal:period_start'],
+            'scope' => ['nullable', 'string'],
+            'objectives' => ['nullable', 'string'],
+        ]);
+        $data['created_by'] = $request->user()->id;
+        $data['status'] = 'draft';
+
+        $cycle = AmiCycle::create($data);
+        return response()->json(['message' => 'Periode AMI berhasil dibuat.', 'data' => $cycle], 201);
+    }
+
+    public function showCycle(AmiCycle $amiCycle)
+    {
+        $amiCycle->load([
+            'institution:id,name', 'creator:id,name',
+            'assignments.faculty:id,name', 'assignments.studyProgram:id,name',
+            'assignments.unit:id,name', 'assignments.leadAuditor:id,name',
+        ])->loadCount('assignments');
+
+        return response()->json(['data' => $amiCycle]);
+    }
+
+    public function updateCycleStatus(Request $request, AmiCycle $amiCycle)
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['planned', 'in_progress', 'completed', 'closed'])],
+        ]);
+        if ($amiCycle->status === 'closed') {
+            return response()->json(['message' => 'Periode AMI yang sudah ditutup tidak dapat diubah.'], 422);
+        }
+        if ($data['status'] === 'in_progress' && !$amiCycle->assignments()->exists()) {
+            return response()->json(['message' => 'Tambahkan minimal satu penugasan sebelum memulai AMI.'], 422);
+        }
+        $amiCycle->status = $data['status'];
+        if ($data['status'] === 'in_progress') $amiCycle->started_at = now();
+        if (in_array($data['status'], ['completed', 'closed'], true)) $amiCycle->completed_at = now();
+        $amiCycle->save();
+
+        return response()->json(['message' => 'Status periode AMI diperbarui.', 'data' => $amiCycle]);
+    }
+
+    public function storeAssignment(Request $request, AmiCycle $amiCycle)
+    {
+        if (!in_array($amiCycle->status, ['draft', 'planned'], true)) {
+            return response()->json(['message' => 'Penugasan hanya dapat ditambahkan pada periode Draft atau Terencana.'], 422);
+        }
+
+        $data = $request->validate([
+            'auditee_type' => ['required', Rule::in(['institution', 'faculty', 'study_program', 'unit'])],
+            'auditee_id' => ['nullable', 'integer'],
+            'lead_auditor_id' => ['required', 'exists:users,id'],
+            'auditor_ids' => ['required', 'array', 'min:1'],
+            'auditor_ids.*' => ['integer', 'distinct', 'exists:users,id'],
+            'scope_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $facultyId = null; $programId = null; $unitId = null;
+        if ($data['auditee_type'] === 'faculty') {
+            $faculty = Faculty::where('institution_id', $amiCycle->institution_id)->findOrFail($data['auditee_id'] ?? 0);
+            $facultyId = $faculty->id;
+        } elseif ($data['auditee_type'] === 'study_program') {
+            $program = StudyProgram::whereHas('faculty', fn ($q) => $q->where('institution_id', $amiCycle->institution_id))->findOrFail($data['auditee_id'] ?? 0);
+            $programId = $program->id;
+        } elseif ($data['auditee_type'] === 'unit') {
+            $unit = Unit::where('institution_id', $amiCycle->institution_id)->findOrFail($data['auditee_id'] ?? 0);
+            $unitId = $unit->id;
+        }
+
+        if (!in_array($data['lead_auditor_id'], $data['auditor_ids'], true)) {
+            return response()->json(['message' => 'Ketua auditor harus termasuk dalam daftar anggota auditor.'], 422);
+        }
+
+        $assignment = DB::transaction(function () use ($amiCycle, $data, $facultyId, $programId, $unitId) {
+            $assignment = $amiCycle->assignments()->create([
+                'auditee_type' => $data['auditee_type'],
+                'faculty_id' => $facultyId,
+                'study_program_id' => $programId,
+                'unit_id' => $unitId,
+                'lead_auditor_id' => $data['lead_auditor_id'],
+                'scope_note' => $data['scope_note'] ?? null,
+                'status' => 'assigned',
+            ]);
+            $assignment->auditors()->sync(collect($data['auditor_ids'])->mapWithKeys(fn ($id) => [$id => ['role' => $id == $data['lead_auditor_id'] ? 'lead' : 'auditor']])->all());
+
+            $standards = \\App\\Models\\Standard::where('institution_id', $amiCycle->institution_id)
+                ->where('status', 'active')
+                ->with('activeVersion.indicators')
+                ->get();
+            foreach ($standards as $standard) {
+                $version = $standard->activeVersion;
+                if (!$version) continue;
+                foreach ($version->indicators as $indicator) {
+                    $assignment->checklistItems()->create([
+                        'standard_version_id' => $version->id,
+                        'standard_indicator_id' => $indicator->id,
+                        'standard_code' => $standard->code,
+                        'indicator_code' => $indicator->code,
+                        'indicator_statement' => $indicator->statement,
+                    ]);
+                }
+            }
+            return $assignment;
+        });
+
+        return response()->json([
+            'message' => 'Penugasan auditor berhasil dibuat dan instrumen disalin dari standar aktif.',
+            'data' => $assignment->load(['auditors:id,name', 'leadAuditor:id,name'])->loadCount('checklistItems'),
+        ], 201);
+    }
+
+    public function showAssignment(AmiAssignment $amiAssignment)
+    {
+        $amiAssignment->load([
+            'cycle:id,code,title,status', 'faculty:id,name',
+            'studyProgram:id,name', 'unit:id,name',
+            'leadAuditor:id,name', 'auditors:id,name',
+            'checklistItems.evidences.uploader:id,name',
+            'findings.actionOwner:id,name', 'findings.verifier:id,name',
+        ]);
+        return response()->json(['data' => $amiAssignment]);
+    }
+
+    public function assessChecklist(Request $request, AmiAssignment $amiAssignment, AmiChecklistItem $item)
+    {
+        if ($item->ami_assignment_id !== $amiAssignment->id) abort(404);
+        if (!in_array($amiAssignment->status, ['assigned', 'in_progress'], true)) {
+            return response()->json(['message' => 'Instrumen audit sudah dikirim dan tidak dapat diubah.'], 422);
+        }
+        $data = $request->validate([
+            'assessment_status' => ['required', Rule::in(['compliant', 'minor_nc', 'major_nc', 'observation', 'good_practice', 'not_applicable'])],
+            'auditor_notes' => ['nullable', 'string'],
+            'evidence_summary' => ['nullable', 'string'],
+        ]);
+        $data['assessed_by'] = $request->user()->id;
+        $data['assessed_at'] = now();
+        $item->update($data);
+        $amiAssignment->update(['status' => 'in_progress']);
+
+        return response()->json(['message' => 'Hasil pemeriksaan indikator disimpan.', 'data' => $item]);
+    }
+
+    public function storeFinding(Request $request, AmiAssignment $amiAssignment)
+    {
+        if (!in_array($amiAssignment->status, ['assigned', 'in_progress'], true)) {
+            return response()->json(['message' => 'Temuan hanya dapat ditambahkan saat audit berlangsung.'], 422);
+        }
+        $data = $request->validate([
+            'ami_checklist_item_id' => ['nullable', 'exists:ami_checklist_items,id'],
+            'finding_type' => ['required', Rule::in(['major_nc', 'minor_nc', 'observation', 'good_practice'])],
+            'title' => ['required', 'string', 'max:200'],
+            'description' => ['required', 'string'],
+            'requirement_reference' => ['nullable', 'string'],
+        ]);
+        if (!empty($data['ami_checklist_item_id']) && ! $amiAssignment->checklistItems()->whereKey($data['ami_checklist_item_id'])->exists()) {
+            return response()->json(['message' => 'Indikator tidak termasuk dalam penugasan ini.'], 422);
+        }
+        $number = $amiAssignment->findings()->count() + 1;
+        $data['finding_code'] = 'TEM-' . str_pad((string) $number, 3, '0', STR_PAD_LEFT);
+        $data['created_by'] = $request->user()->id;
+        $finding = $amiAssignment->findings()->create($data);
+
+        return response()->json(['message' => 'Temuan audit berhasil dicatat.', 'data' => $finding], 201);
+    }
+
+    public function updateFindingAction(Request $request, AmiFinding $amiFinding)
+    {
+        if (!in_array($amiFinding->status, ['open', 'in_progress', 'rejected'], true)) {
+            return response()->json(['message' => 'Tindak lanjut tidak dapat diubah pada status ini.'], 422);
+        }
+        $data = $request->validate([
+            'root_cause' => ['nullable', 'string'],
+            'corrective_action' => ['required', 'string'],
+            'action_owner_id' => ['required', 'exists:users,id'],
+            'due_date' => ['required', 'date'],
+            'status' => ['required', Rule::in(['in_progress', 'submitted'])],
+        ]);
+        $amiFinding->update($data);
+        return response()->json(['message' => 'Rencana tindak lanjut berhasil disimpan.', 'data' => $amiFinding]);
+    }
+
+    public function verifyFinding(Request $request, AmiFinding $amiFinding)
+    {
+        if (!in_array($amiFinding->status, ['submitted', 'rejected'], true)) {
+            return response()->json(['message' => 'Temuan harus diajukan untuk verifikasi terlebih dahulu.'], 422);
+        }
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['verified', 'rejected'])],
+            'verification_notes' => ['required', 'string', 'min:5'],
+        ]);
+        $amiFinding->update([
+            'status' => $data['decision'],
+            'verification_notes' => $data['verification_notes'],
+            'verified_by' => $request->user()->id,
+            'verified_at' => now(),
+        ]);
+        return response()->json(['message' => 'Hasil verifikasi tindak lanjut disimpan.', 'data' => $amiFinding]);
+    }
+
+    public function submitAssignment(AmiAssignment $amiAssignment)
+    {
+        if ($amiAssignment->checklistItems()->where('assessment_status', 'not_assessed')->exists()) {
+            return response()->json(['message' => 'Semua indikator instrumen harus diperiksa sebelum audit dikirim.'], 422);
+        }
+        if (!$amiAssignment->checklistItems()->exists()) {
+            return response()->json(['message' => 'Instrumen audit kosong. Pastikan standar aktif dan memiliki indikator.'], 422);
+        }
+        $amiAssignment->update(['status' => 'submitted', 'submitted_at' => now()]);
+        return response()->json(['message' => 'Hasil audit berhasil dikirim untuk ditinjau.', 'data' => $amiAssignment]);
+    }
+
+    public function reviewAssignment(Request $request, AmiAssignment $amiAssignment)
+    {
+        if ($amiAssignment->status !== 'submitted') {
+            return response()->json(['message' => 'Hanya hasil audit yang sudah dikirim yang dapat ditinjau.'], 422);
+        }
+        $request->validate(['decision' => ['required', Rule::in(['reviewed'])]]);
+        $amiAssignment->update(['status' => 'reviewed', 'reviewed_at' => now()]);
+        return response()->json(['message' => 'Hasil audit telah ditinjau.', 'data' => $amiAssignment]);
+    }
+}
