@@ -45,6 +45,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/standards', [StandardController::class, 'store']);
             Route::post('/standards/import', [StandardController::class, 'import']);
             Route::put('/standards/{standard}', [StandardController::class, 'update']);
+            Route::delete('/standards/{standard}', [StandardController::class, 'destroy']);
             Route::post('/standards/{standard}/indicators', [StandardController::class, 'storeIndicator']);
             Route::post('/standards/{standard}/indicators/import', [StandardController::class, 'importIndicators']);
             Route::put('/standards/{standard}/indicators/{indicator}', [StandardController::class, 'updateIndicator']);
