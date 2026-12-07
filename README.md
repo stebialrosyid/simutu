@@ -1,21 +1,113 @@
-# SIMUTU — Sistem Informasi Penjaminan Mutu
+# SIMUTU Institut
 
-Repositori pengembangan aplikasi SIMUTU Institut.
+Sistem Informasi Penjaminan Mutu Internal (SPMI) untuk pengelolaan standar, evaluasi diri, Audit Mutu Internal (AMI), temuan, Rapat Tinjauan Manajemen (RTM), dan monitoring PPEPP.
 
-## Rilis awal
+> **Status: starter kit / fondasi pengembangan.** Repositori ini belum merupakan sistem SPMI lengkap dan belum boleh langsung dianggap siap produksi. Modul standar, evaluasi diri, alur audit, tindak lanjut temuan, RTM, PPEPP, serta pengujian keamanan dan penerimaan masih perlu dikembangkan.
 
-- **SIMUTU v0.1 – Starter Kit** tersedia sebagai arsip `simutu-v0.1-starter-kit.zip` di root repositori.
-- Stack: Laravel 12 REST API, Laravel Sanctum, MySQL 8, Next.js 15, TypeScript.
-- Status: fondasi awal untuk pengembangan; belum merupakan aplikasi produksi lengkap.
+## Teknologi
 
-## Struktur paket
+- Backend: Laravel 12, PHP 8.2+, REST API, Laravel Sanctum
+- Frontend: Next.js 15, React 19, TypeScript
+- Database: MySQL 8
+- Deployment sasaran: VPS / hosting sendiri
 
-Ekstrak arsip untuk mendapatkan direktori `backend/`, `frontend/`, dan `docker-compose.yml`. Petunjuk instalasi dan catatan keamanan tersedia di dalam `simutu-v0.1/README.md` pada arsip.
+## Struktur repositori
 
-## Alur pengembangan
+- `backend/` — API Laravel, model, migration, seeder, middleware, dan route.
+- `frontend/` — aplikasi web Next.js.
+- `docker-compose.yml` — layanan MySQL untuk pengembangan lokal.
+- `backend/.env.example` — contoh konfigurasi backend (aman untuk di-commit; bukan kredensial aktif).
+- `frontend/.env.local.example` — contoh konfigurasi frontend.
 
-Seluruh perubahan berikutnya akan dikerjakan pada repositori ini melalui commit Git. Setelah perubahan siap, deploy dengan menarik (`git pull`) versi terbaru ke VPS/hosting, lalu jalankan langkah migrasi/build yang dicantumkan pada setiap rilis.
+## Persyaratan
 
-## Keamanan
+- PHP 8.2 atau lebih baru beserta ekstensi Laravel yang diperlukan.
+- Composer.
+- Node.js versi LTS yang kompatibel dengan Next.js 15.
+- MySQL 8 (atau Docker Desktop untuk menjalankan MySQL dari Compose).
 
-Jangan commit file `.env`, kredensial, token, dump database, atau data pribadi. Gunakan `.env` lokal/produksi yang tidak dilacak Git. Ganti kredensial contoh sebelum penggunaan dan aktifkan HTTPS serta backup berkala.
+## Menjalankan backend (pengembangan lokal)
+
+1. Siapkan proyek Laravel 12 pada direktori `backend` jika belum ada kerangka Laravel:
+
+   ```bash
+   cd backend
+   composer create-project laravel/laravel . "^12.0"
+   composer require laravel/sanctum
+   php artisan install:api
+   ```
+
+   Jika file starter kit sudah berada di direktori tersebut, pastikan file aplikasi starter kit tetap dipertahankan saat menyiapkan kerangka Laravel; jangan menimpa file proyek secara membabi buta.
+
+2. Salin konfigurasi contoh dan sesuaikan database:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Atur `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` sesuai MySQL lokal. Buat application key:
+
+   ```bash
+   php artisan key:generate
+   ```
+
+3. Jalankan MySQL. Dari root repositori, layanan database dapat dijalankan dengan:
+
+   ```bash
+   docker compose up -d
+   ```
+
+   Pastikan konfigurasi database di `.env` cocok dengan kredensial pada `docker-compose.yml`.
+
+4. Jalankan migration, seeder, dan server API:
+
+   ```bash
+   php artisan migrate --seed
+   php artisan serve
+   ```
+
+   API lokal berjalan di `http://localhost:8000`.
+
+## Menjalankan frontend (pengembangan lokal)
+
+Buka terminal baru:
+
+```bash
+cd frontend
+npm install
+cp .env.local.example .env.local
+npm run dev
+```
+
+Aplikasi web berjalan di `http://localhost:3000`. Pastikan `NEXT_PUBLIC_API_URL` mengarah ke base API Laravel, misalnya `http://localhost:8000/api/v1`.
+
+## Akun seeder pengembangan
+
+Seeder starter kit membuat akun contoh:
+
+- Email: `admin@simutu.test`
+- Password: `ChangeMe123!`
+
+Akun ini hanya untuk lingkungan lokal/pengembangan. **Segera ganti atau nonaktifkan sebelum deployment**, dan jangan gunakan kredensial contoh di server publik.
+
+## Catatan konfigurasi autentikasi
+
+Starter kit saat ini menggunakan Sanctum dan contoh frontend yang menyimpan bearer token untuk menyederhanakan pengembangan awal. Untuk produksi, autentikasi sebaiknya disempurnakan menjadi pola Sanctum SPA berbasis cookie HttpOnly, HTTPS, CSRF, konfigurasi CORS dan stateful domains yang ketat. Jangan menyimpan token sensitif di localStorage untuk deployment produksi.
+
+## Keamanan sebelum produksi
+
+- Set `APP_ENV=production`, `APP_DEBUG=false`, dan gunakan `APP_KEY` yang unik.
+- Gunakan HTTPS; atur cookie Secure, domain session, CORS, dan Sanctum stateful domains sesuai domain resmi.
+- Jangan commit `.env`, `.env.local`, password, token, private key, dump database, atau dokumen institusi.
+- Jangan membuka port MySQL ke internet publik.
+- Terapkan backup database dan berkas bukti secara rutin, serta uji proses pemulihannya.
+- Tambahkan otorisasi per peran dan unit, audit trail yang memadai, validasi unggahan, pembatasan akses dokumen, dan pengujian keamanan sebelum dipakai dengan data nyata.
+- Pertahankan riwayat audit dan versi instrumen/standar; jangan menghapus catatan audit yang sudah disahkan.
+
+## Pengembangan berikutnya
+
+Prioritas modul yang perlu dilengkapi: master standar dan indikator, pemetaan SN Dikti/akreditasi/standar internal, evaluasi diri, perencanaan dan pelaksanaan AMI, bukti audit, temuan dan verifikasi tindak lanjut, RTM, PPEPP, notifikasi, serta ekspor laporan PDF/Excel. Setiap alur perlu diuji dengan skenario pengguna dan persetujuan berjenjang.
+
+## Kontribusi dan deployment
+
+Pengembangan dilakukan melalui commit pada branch `main`. Sebelum deploy, tinjau perubahan, backup database, tarik kode terbaru di VPS, pasang dependensi, jalankan migration secara terencana, lalu build dan restart layanan. Perintah deployment spesifik akan disertakan setelah konfigurasi server dan mekanisme hosting ditetapkan.
