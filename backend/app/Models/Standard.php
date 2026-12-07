@@ -11,7 +11,7 @@ class Standard extends Model
     protected $fillable = [
         'institution_id', 'code', 'title', 'category', 'source_type',
         'source_name', 'reference_code', 'description', 'version',
-        'status', 'effective_date', 'created_by',
+        'status', 'effective_date', 'created_by', 'active_version_id', 'working_version_id',
     ];
 
     protected function casts(): array
@@ -30,6 +30,21 @@ class Standard extends Model
     public function indicators(): HasMany
     {
         return $this->hasMany(StandardIndicator::class)->orderBy('sort_order');
+    }
+
+    public function versions(): HasMany
+    {
+        return $this->hasMany(StandardVersion::class)->orderByDesc('version_number');
+    }
+
+    public function activeVersion(): BelongsTo
+    {
+        return $this->belongsTo(StandardVersion::class, 'active_version_id');
+    }
+
+    public function workingVersion(): BelongsTo
+    {
+        return $this->belongsTo(StandardVersion::class, 'working_version_id');
     }
 
     public function creator(): BelongsTo

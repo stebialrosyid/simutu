@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class StandardIndicator extends Model
 {
     protected $fillable = [
-        'standard_id', 'code', 'statement', 'target',
+        'standard_id', 'standard_version_id', 'code', 'statement', 'target',
         'measurement_unit', 'evidence_required', 'sort_order',
     ];
 
@@ -19,6 +19,11 @@ class StandardIndicator extends Model
             'evidence_required' => 'boolean',
             'sort_order' => 'integer',
         ];
+    }
+
+    public function version(): BelongsTo
+    {
+        return $this->belongsTo(StandardVersion::class, 'standard_version_id');
     }
 
     public function standard(): BelongsTo
