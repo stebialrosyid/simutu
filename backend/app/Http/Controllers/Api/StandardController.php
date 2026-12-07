@@ -157,7 +157,10 @@ class StandardController extends Controller
             return response()->json(['message' => 'File tidak dapat dibaca.'], 422);
         }
 
-        $headers = fgetcsv($handle, 0, ',');
+        $firstLine = fgets($handle);
+        rewind($handle);
+        $delimiter = substr_count((string) $firstLine, ';') > substr_count((string) $firstLine, ',') ? ';' : ',';
+        $headers = fgetcsv($handle, 0, $delimiter);
         if (!$headers) {
             fclose($handle);
             return response()->json(['message' => 'File CSV kosong atau formatnya tidak sesuai.'], 422);
@@ -175,7 +178,7 @@ class StandardController extends Controller
 
         $rows = [];
         $line = 1;
-        while (($values = fgetcsv($handle, 0, ',')) !== false) {
+        while (($values = fgetcsv($handle, 0, $delimiter)) !== false) {
             $line++;
             if (count(array_filter($values, fn ($value) => trim((string) $value) !== '')) === 0) {
                 continue;
