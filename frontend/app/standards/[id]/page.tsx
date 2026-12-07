@@ -56,6 +56,9 @@ export default function StandardDetailPage() {
   const [editingIndicatorId, setEditingIndicatorId] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState("");
+  const [mappingIndicatorId, setMappingIndicatorId] = useState<number | null>(null);
+  const [editingMappingId, setEditingMappingId] = useState<number | null>(null);
+  const [mappingForm, setMappingForm] = useState({ source_type: "accreditation", source_name: "", reference_code: "", reference_title: "", study_program_code: "" });
   const [indicatorForm, setIndicatorForm] = useState({
     code: "",
     statement: "",
@@ -109,6 +112,52 @@ export default function StandardDetailPage() {
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Indikator gagal dihapus.");
+    }
+  }
+
+  function startAddMapping(indicator: Indicator) {
+    setMappingIndicatorId(indicator.id);
+    setEditingMappingId(null);
+    setMappingForm({ source_type: "accreditation", source_name: "", reference_code: "", reference_title: "", study_program_code: "" });
+  }
+
+  function startEditMapping(indicator: Indicator, mapping: Mapping) {
+    setMappingIndicatorId(indicator.id);
+    setEditingMappingId(mapping.id);
+    setMappingForm({ source_type: mapping.source_type, source_name: mapping.source_name ?? "", reference_code: mapping.reference_code, reference_title: mapping.reference_title ?? "", study_program_code: mapping.study_program_code ?? "" });
+  }
+
+  async function submitMapping(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!mappingIndicatorId) return;
+    setSaving(true);
+    setError("");
+    try {
+      const base = `/standards/${params.id}/indicators/${mappingIndicatorId}/mappings`;
+      await api(editingMappingId ? `${base}/${editingMappingId}` : base, {
+        method: editingMappingId ? "PUT" : "POST",
+        body: JSON.stringify(mappingForm),
+      });
+      setMappingIndicatorId(null);
+      setEditingMappingId(null);
+      setImportMessage(editingMappingId ? "Pemetaan referensi berhasil diperbarui." : "Pemetaan referensi berhasil ditambahkan.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Pemetaan referensi gagal disimpan.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteMapping(indicator: Indicator, mapping: Mapping) {
+    if (!window.confirm(`Hapus pemetaan ${mapping.reference_code} dari indikator ${indicator.code}?`)) return;
+    setError("");
+    try {
+      await api(`/standards/${params.id}/indicators/${indicator.id}/mappings/${mapping.id}`, { method: "DELETE" });
+      setImportMessage(`Pemetaan ${mapping.reference_code} berhasil dihapus.`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Pemetaan referensi gagal dihapus.");
     }
   }
 
@@ -231,7 +280,18 @@ export default function StandardDetailPage() {
               {standard.indicators?.length ? <div className="divide-y">{standard.indicators.map((indicator, index) => <article key={indicator.id} className="p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-semibold text-blue-700">{indicator.code || `Indikator ${index + 1}`}</p><p className="mt-1 font-medium text-slate-900">{indicator.statement}</p></div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{indicator.evidence_required ? "Bukti dukung wajib" : "Bukti dukung opsional"}</span><button type="button" onClick={() => startEditIndicator(indicator)} className="flex items-center gap-1 rounded-md border px-2 py-1 text-xs hover:bg-slate-50"><Pencil size={13}/> Edit</button><button type="button" onClick={() => void deleteIndicator(indicator)} className="flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"><Trash2 size={13}/> Hapus</button></div></div>
                 <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2"><div><span className="text-slate-500">Target: </span><span className="font-medium">{indicator.target || "Belum ditetapkan"}</span></div><div><span className="text-slate-500">Satuan: </span><span className="font-medium">{indicator.measurement_unit || "Belum ditetapkan"}</span></div></div>
-                {indicator.mappings?.length > 0 && <div className="mt-4 rounded-lg bg-slate-50 p-3"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Pemetaan referensi</p><div className="space-y-2">{indicator.mappings.map(mapping => <div key={mapping.id} className="text-sm"><span className="font-medium">{mapping.source_name || sourceLabel(mapping.source_type)} · {mapping.reference_code}</span>{mapping.reference_title && <span className="text-slate-600"> — {mapping.reference_title}</span>}{mapping.study_program_code && <span className="ml-1 text-xs text-slate-500">(Prodi: {mapping.study_program_code})</span>}</div>)}</div></div>}
+                <div className="mt-4 rounded-lg bg-slate-50 p-3">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pemetaan referensi</p><button type="button" onClick={() => startAddMapping(indicator)} className="rounded-md border bg-white px-2 py-1 text-xs font-medium hover:bg-slate-100">Tambah Pemetaan</button></div>
+                  {indicator.mappings?.length ? <div className="space-y-2">{indicator.mappings.map(mapping => <div key={mapping.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white p-2 text-sm"><div><span className="font-medium">{mapping.source_name || sourceLabel(mapping.source_type)} · {mapping.reference_code}</span>{mapping.reference_title && <span className="text-slate-600"> — {mapping.reference_title}</span>}{mapping.study_program_code && <span className="ml-1 text-xs text-slate-500">(Prodi: {mapping.study_program_code})</span>}</div><div className="flex gap-1"><button type="button" onClick={() => startEditMapping(indicator, mapping)} className="rounded border px-2 py-1 text-xs hover:bg-slate-50">Edit</button><button type="button" onClick={() => void deleteMapping(indicator, mapping)} className="rounded border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50">Hapus</button></div></div>)}</div> : <p className="text-xs text-slate-500">Belum ada pemetaan referensi.</p>}
+                  {mappingIndicatorId === indicator.id && <form onSubmit={submitMapping} className="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-2">
+                    <label className="text-xs font-medium">Jenis sumber<select value={mappingForm.source_type} onChange={e => setMappingForm({ ...mappingForm, source_type: e.target.value })} className="mt-1 w-full rounded-lg border bg-white p-2"><option value="sn_dikti">SN Dikti</option><option value="accreditation">Akreditasi</option><option value="institutional">Internal</option></select></label>
+                    <label className="text-xs font-medium">Nama sumber<input required value={mappingForm.source_name} onChange={e => setMappingForm({ ...mappingForm, source_name: e.target.value })} placeholder="BAN-PT / LAMEMBA" className="mt-1 w-full rounded-lg border bg-white p-2"/></label>
+                    <label className="text-xs font-medium">Kode referensi<input required value={mappingForm.reference_code} onChange={e => setMappingForm({ ...mappingForm, reference_code: e.target.value })} placeholder="LED-01" className="mt-1 w-full rounded-lg border bg-white p-2"/></label>
+                    <label className="text-xs font-medium">Judul/kriteria<input value={mappingForm.reference_title} onChange={e => setMappingForm({ ...mappingForm, reference_title: e.target.value })} placeholder="Nama kriteria" className="mt-1 w-full rounded-lg border bg-white p-2"/></label>
+                    <label className="text-xs font-medium sm:col-span-2">Kode program studi (opsional)<input value={mappingForm.study_program_code} onChange={e => setMappingForm({ ...mappingForm, study_program_code: e.target.value })} placeholder="ES, PS, MPI, HKI, HES" className="mt-1 w-full rounded-lg border bg-white p-2"/></label>
+                    <div className="flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={() => { setMappingIndicatorId(null); setEditingMappingId(null); }} className="rounded-lg border bg-white px-3 py-2 text-xs">Batal</button><button disabled={saving} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? "Menyimpan..." : editingMappingId ? "Simpan Perubahan" : "Simpan Pemetaan"}</button></div>
+                  </form>}
+                </div>
               </article>)}</div> : <div className="p-10 text-center"><p className="font-medium text-slate-700">Belum ada indikator</p><p className="mt-1 text-sm text-slate-500">Tambahkan indikator agar standar dapat digunakan sebagai dasar evaluasi mutu.</p></div>}
             </section>
           </> : <div className="rounded-xl border bg-white p-8 text-center text-sm text-slate-500">Standar tidak ditemukan.</div>}
