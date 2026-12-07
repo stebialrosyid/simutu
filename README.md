@@ -106,7 +106,21 @@ Starter kit saat ini menggunakan Sanctum dan contoh frontend yang menyimpan bear
 
 ## Pengembangan berikutnya
 
-Prioritas modul yang perlu dilengkapi: master standar dan indikator, pemetaan SN Dikti/akreditasi/standar internal, evaluasi diri, perencanaan dan pelaksanaan AMI, bukti audit, temuan dan verifikasi tindak lanjut, RTM, PPEPP, notifikasi, serta ekspor laporan PDF/Excel. Setiap alur perlu diuji dengan skenario pengguna dan persetujuan berjenjang.
+## Modul standar mutu (fondasi awal)
+
+Sudah tersedia migration untuk tabel `standards` dan `standard_indicators`, model relasi, API daftar/detail/tambah/perbarui standar, API pengelolaan indikator, serta halaman frontend `/standards`. Endpoint memerlukan autentikasi Sanctum dan permission `standards.view` atau `standards.manage`.
+
+Endpoint utama:
+
+- `GET /api/v1/standards` — daftar, pencarian, filter status/institusi, dan pagination.
+- `GET /api/v1/standards/{id}` — detail standar beserta indikator.
+- `POST /api/v1/standards` dan `PUT /api/v1/standards/{id}` — tambah/perbarui standar.
+- `POST /api/v1/standards/{id}/indicators` — tambah indikator.
+- `PUT` dan `DELETE /api/v1/standards/{id}/indicators/{indicator}` — perbarui/hapus indikator.
+
+Fitur ini masih fondasi CRUD. Versioning standar yang immutable, alur persetujuan, pemetaan resmi SN Dikti dan instrumen akreditasi, serta pembatasan akses berdasarkan unit belum selesai. Sebelum dipakai untuk data institusi, lengkapi pengujian integrasi dan uji alur persetujuan.
+
+Prioritas berikutnya: pemetaan SN Dikti/akreditasi/standar internal, evaluasi diri, perencanaan dan pelaksanaan AMI, bukti audit, temuan dan verifikasi tindak lanjut, RTM, PPEPP, notifikasi, serta ekspor laporan PDF/Excel. Setiap alur perlu diuji dengan skenario pengguna dan persetujuan berjenjang.
 
 ## Kontribusi dan deployment
 
