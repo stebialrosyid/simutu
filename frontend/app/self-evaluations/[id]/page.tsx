@@ -296,7 +296,7 @@ export default function SelfEvaluationDetailPage() {
               {editable && <div className="mb-3 flex justify-end gap-2">
                 <button onClick={() => startEditResult(result)} className="flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"><Pencil size={14}/> Edit</button>
                 <button onClick={() => void deleteResult(result)} disabled={saving} className="flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"><Trash2 size={14}/> Hapus</button>
-              </div>
+              </div>}
               <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-semibold text-blue-700">{result.indicator?.standard?.code} · {result.indicator?.code}</p><h3 className="mt-1 font-semibold">{result.indicator?.statement}</h3></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium">{achievementLabels[result.achievement_status] ?? result.achievement_status}</span></div>
               {result.score !== null && <p className="mt-2 text-sm text-slate-600">Skor: <strong>{result.score}</strong>/100</p>}
               {result.narrative && <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{result.narrative}</p>}
