@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Standard;
 use App\Models\StandardIndicator;
 use App\Models\StandardIndicatorMapping;
+use App\Models\StandardVersion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -19,8 +20,10 @@ class StandardController extends Controller
     public function index(Request $request)
     {
         $query = Standard::query()
-            ->with(['institution:id,name', 'indicators.mappings'])
-            ->withCount('indicators')
+            ->with(['institution:id,name', 'workingVersion', 'activeVersion'])
+            ->withCount(['indicators as indicators_count' => function ($q) {
+                $q->whereRaw('standard_indicators.standard_version_id = COALESCE(standards.working_version_id, standards.active_version_id)');
+            }])
             ->orderBy('code');
 
         if ($request->filled('institution_id')) {
@@ -62,7 +65,17 @@ class StandardController extends Controller
         ]);
 
         $data['created_by'] = $request->user()->id;
-        $standard = Standard::create($data);
+        $standard = DB::transaction(function () use ($data, $request) {
+            $standard = Standard::create($data);
+            $version = $standard->versions()->create([
+                'version_number' => 1,
+                'status' => 'draft',
+                'effective_date' => $data['effective_date'] ?? null,
+                'created_by' => $request->user()->id,
+            ]);
+            $standard->update(['working_version_id' => $version->id]);
+            return $standard;
+        });
 
         return response()->json($standard->load('institution:id,name'), 201);
     }
@@ -91,7 +104,6 @@ class StandardController extends Controller
             'reference_code' => ['sometimes', 'nullable', 'string', 'max:100'],
             'description' => ['sometimes', 'nullable', 'string'],
             'effective_date' => ['sometimes', 'nullable', 'date'],
-            'status' => ['sometimes', Rule::in(['draft', 'active', 'archived'])],
         ]);
 
         $standard->update($data);
@@ -120,8 +132,9 @@ class StandardController extends Controller
 
     public function storeIndicator(Request $request, Standard $standard)
     {
+        $version = $this->assertWorkingVersion($standard);
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:50', Rule::unique('standard_indicators')->where('standard_id', $standard->id)],
+            'code' => ['required', 'string', 'max:50', Rule::unique('standard_indicators')->where('standard_version_id', $version->id)],
             'statement' => ['required', 'string'],
             'target' => ['nullable', 'string'],
             'measurement_unit' => ['nullable', 'string', 'max:80'],
@@ -184,7 +197,7 @@ class StandardController extends Controller
     public function updateMapping(Request $request, Standard $standard, StandardIndicator $indicator, StandardIndicatorMapping $mapping)
     {
         abort_unless($indicator->standard_id === $standard->id && $mapping->standard_indicator_id === $indicator->id, 404);
-        abort_unless($standard->status === 'draft', 422, 'Pemetaan hanya dapat diubah saat standar berstatus Draft.');
+        $this->assertWorkingVersion($standard, $indicator);
 
         $data = $request->validate([
             'source_type' => ['sometimes', 'required', Rule::in(['sn_dikti', 'accreditation', 'institutional'])],
