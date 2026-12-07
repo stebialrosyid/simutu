@@ -44,7 +44,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware('permission:standards.manage')->group(function () {
             Route::post('/standards', [StandardController::class, 'store']);
             Route::post('/standards/import', [StandardController::class, 'import']);
-            Route::put('/standards/{standard}', [StandardController::class, 'update']);
+            Route::put('/standards/{standard}', [StandardController::class, 'update']);\n            Route::post('/standards/{standard}/revisions', [StandardController::class, 'createRevision']);\n            Route::post('/standards/{standard}/versions/{version}/activate', [StandardController::class, 'activateVersion']);
             Route::delete('/standards/{standard}', [StandardController::class, 'destroy']);
             Route::post('/standards/{standard}/indicators', [StandardController::class, 'storeIndicator']);
             Route::post('/standards/{standard}/indicators/import', [StandardController::class, 'importIndicators']);
