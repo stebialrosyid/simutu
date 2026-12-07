@@ -73,6 +73,27 @@ Route::prefix('v1')->group(function () {
             Route::post('/self-evaluations/{selfEvaluation}/submit', [SelfEvaluationController::class, 'submit']);
         });
 
+        Route::middleware('permission:audit.view')->group(function () {
+            Route::get('/ami/cycles', [AmiController::class, 'index']);
+            Route::get('/ami/cycles/{amiCycle}', [AmiController::class, 'showCycle']);
+            Route::get('/ami/assignments/{amiAssignment}', [AmiController::class, 'showAssignment']);
+        });
+
+        Route::middleware('permission:audit.manage')->group(function () {
+            Route::post('/ami/cycles', [AmiController::class, 'storeCycle']);
+            Route::patch('/ami/cycles/{amiCycle}/status', [AmiController::class, 'updateCycleStatus']);
+            Route::post('/ami/cycles/{amiCycle}/assignments', [AmiController::class, 'storeAssignment']);
+            Route::put('/ami/assignments/{amiAssignment}/checklist/{item}', [AmiController::class, 'assessChecklist']);
+            Route::post('/ami/assignments/{amiAssignment}/findings', [AmiController::class, 'storeFinding']);
+            Route::put('/ami/findings/{amiFinding}/action', [AmiController::class, 'updateFindingAction']);
+            Route::post('/ami/assignments/{amiAssignment}/submit', [AmiController::class, 'submitAssignment']);
+        });
+
+        Route::middleware('permission:audit.review')->group(function () {
+            Route::post('/ami/assignments/{amiAssignment}/review', [AmiController::class, 'reviewAssignment']);
+            Route::post('/ami/findings/{amiFinding}/verify', [AmiController::class, 'verifyFinding']);
+        });
+
         Route::post('/self-evaluations/{selfEvaluation}/review', [SelfEvaluationController::class, 'review'])
             ->middleware('permission:self-evaluation.review');
     });
