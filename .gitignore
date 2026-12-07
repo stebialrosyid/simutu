@@ -1,0 +1,38 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.local.example
+!.env.testing.example
+auth.json
+*.pem
+*.key
+
+# Dependencies
+/vendor/
+/node_modules/
+
+# Framework/build output
+/frontend/.next/
+/frontend/out/
+/frontend/build/
+/backend/bootstrap/cache/*.php
+/backend/storage/*.key
+/backend/storage/framework/cache/*
+/backend/storage/framework/sessions/*
+/backend/storage/framework/views/*
+/backend/storage/logs/*
+/backend/public/storage
+
+# Local/editor/system files
+.DS_Store
+.AppleDouble
+.LSOverride
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Test and coverage output
+.phpunit.result.cache
+/coverage/
