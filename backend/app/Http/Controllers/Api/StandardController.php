@@ -73,6 +73,8 @@ class StandardController extends Controller
 
     public function update(Request $request, Standard $standard)
     {
+        abort_unless($standard->status === 'draft', 422, 'Standar yang sudah aktif atau diarsipkan harus diubah melalui proses revisi.');
+
         $data = $request->validate([
             'code' => ['sometimes', 'required', 'string', 'max:50', Rule::unique('standards')->where('institution_id', $standard->institution_id)->ignore($standard->id)],
             'title' => ['sometimes', 'required', 'string', 'max:200'],
@@ -88,6 +90,25 @@ class StandardController extends Controller
         $standard->update($data);
 
         return $standard->fresh()->load(['institution:id,name', 'indicators.mappings']);
+    }
+
+    public function destroy(Standard $standard)
+    {
+        $hasEvaluationResults = DB::table('self_evaluation_results')
+            ->whereIn('standard_indicator_id', $standard->indicators()->select('id'))
+            ->exists();
+
+        abort_if($hasEvaluationResults, 422, 'Standar tidak dapat dihapus karena indikatornya sudah digunakan dalam Evaluasi Diri. Ubah status menjadi Arsip.');
+
+        DB::transaction(function () use ($standard) {
+            $standard->indicators()->each(function (StandardIndicator $indicator) {
+                $indicator->mappings()->delete();
+                $indicator->delete();
+            });
+            $standard->delete();
+        });
+
+        return response()->json(['message' => 'Standar berhasil dihapus.']);
     }
 
     public function storeIndicator(Request $request, Standard $standard)
@@ -109,6 +130,8 @@ class StandardController extends Controller
     public function updateIndicator(Request $request, Standard $standard, StandardIndicator $indicator)
     {
         abort_unless($indicator->standard_id === $standard->id, 404);
+        abort_unless($standard->status === 'draft', 422, 'Indikator hanya dapat diubah saat standar berstatus Draft.');
+        abort_if(DB::table('self_evaluation_results')->where('standard_indicator_id', $indicator->id)->exists(), 422, 'Indikator sudah digunakan dalam Evaluasi Diri dan tidak dapat diubah.');
 
         $data = $request->validate([
             'code' => ['sometimes', 'required', 'string', 'max:50', Rule::unique('standard_indicators')->where('standard_id', $standard->id)->ignore($indicator->id)],
@@ -127,6 +150,8 @@ class StandardController extends Controller
     public function destroyIndicator(Standard $standard, StandardIndicator $indicator)
     {
         abort_unless($indicator->standard_id === $standard->id, 404);
+        abort_unless($standard->status === 'draft', 422, 'Indikator hanya dapat dihapus saat standar berstatus Draft.');
+        abort_if(DB::table('self_evaluation_results')->where('standard_indicator_id', $indicator->id)->exists(), 422, 'Indikator sudah digunakan dalam Evaluasi Diri dan tidak dapat dihapus.');
         $indicator->delete();
 
         return response()->json(['message' => 'Indikator berhasil dihapus.']);
