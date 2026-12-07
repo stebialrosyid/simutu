@@ -68,6 +68,7 @@ Route::prefix('v1')->group(function () {
             Route::put('/self-evaluations/{selfEvaluation}', [SelfEvaluationController::class, 'update']);
             Route::delete('/self-evaluations/{selfEvaluation}', [SelfEvaluationController::class, 'destroy']);
             Route::post('/self-evaluations/{selfEvaluation}/results', [SelfEvaluationController::class, 'saveResult']);
+            Route::delete('/self-evaluations/{selfEvaluation}/results/{result}', [SelfEvaluationController::class, 'destroyResult']);
             Route::post('/self-evaluations/{selfEvaluation}/results/{result}/evidences', [SelfEvaluationController::class, 'uploadEvidence']);
             Route::post('/self-evaluations/{selfEvaluation}/submit', [SelfEvaluationController::class, 'submit']);
         });
