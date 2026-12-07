@@ -257,7 +257,9 @@ export default function StandardDetailPage() {
                 <button disabled={importing} className="flex items-center justify-center gap-2 rounded-lg border bg-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50">
                   <FileUp size={16}/>{importing ? "Mengimpor..." : "Impor Excel"}
                 </button>
-              </form>\n\n              {showIndicatorForm && <form onSubmit={submitIndicator} className="grid gap-4 border-b bg-slate-50 p-5 md:grid-cols-2">
+              </form>
+
+              {showIndicatorForm && <form onSubmit={submitIndicator} className="grid gap-4 border-b bg-slate-50 p-5 md:grid-cols-2">
                 <label className="text-sm font-medium">Kode indikator
                   <input required maxLength={50} value={indicatorForm.code} onChange={e => setIndicatorForm({ ...indicatorForm, code: e.target.value })} placeholder="Contoh: IKU-001" className="mt-1 w-full rounded-lg border bg-white p-2.5"/>
                 </label>
