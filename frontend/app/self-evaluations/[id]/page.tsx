@@ -32,6 +32,13 @@ type Evaluation = {
   results: Result[];
 };
 
+
+function formatPeriodDate(value: string) {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric",
+  }).format(new Date(value));
+}
+
 const statusLabels: Record<string, string> = {
   draft: "Draft", in_progress: "Berjalan", submitted: "Diajukan",
   returned: "Perlu perbaikan", verified: "Terverifikasi", closed: "Ditutup",
@@ -180,7 +187,7 @@ export default function SelfEvaluationDetailPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <div className="flex items-center gap-3">
             <Link href="/self-evaluations" className="rounded-lg border p-2 text-slate-600 hover:bg-slate-50" aria-label="Kembali"><ArrowLeft size={18}/></Link>
-            <div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Evaluasi Diri</p><h1 className="text-xl font-bold">Detail Evaluasi</h1></div>
+            <div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">SIMUTU STEBIA</p><h1 className="text-xl font-bold">Detail Evaluasi</h1></div>
           </div>
           <button onClick={() => void load()} className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm"><RefreshCw size={16}/> Muat ulang</button>
         </div>
@@ -191,7 +198,7 @@ export default function SelfEvaluationDetailPage() {
         {loading || !evaluation ? <p className="p-8 text-center text-sm text-slate-500">Memuat detail evaluasi...</p> : <>
           <section className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-sm text-slate-500">{evaluation.institution?.name}</p><h2 className="mt-1 text-2xl font-bold">{evaluation.title}</h2><p className="mt-2 text-sm text-slate-500">Periode: {evaluation.period_start} – {evaluation.period_end}</p><p className="mt-1 text-xs text-slate-400">Dibuat oleh {evaluation.creator?.name ?? "—"}</p></div>
+              <div><p className="text-sm text-slate-500">{evaluation.institution?.name}</p><h2 className="mt-1 text-2xl font-bold">{evaluation.title}</h2><p className="mt-2 text-sm text-slate-500">Periode: {formatPeriodDate(evaluation.period_start)} – {formatPeriodDate(evaluation.period_end)}</p><p className="mt-1 text-xs text-slate-400">Dibuat oleh {evaluation.creator?.name ?? "—"}</p></div>
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700">{statusLabels[evaluation.status] ?? evaluation.status}</span>
             </div>
             {evaluation.review_notes && <div className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Catatan peninjau: {evaluation.review_notes}</div>}
