@@ -24,8 +24,14 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('permission:master-data.manage')->group(function () {
             Route::post('/faculties', [OrganizationController::class, 'storeFaculty']);
+            Route::put('/faculties/{faculty}', [OrganizationController::class, 'updateFaculty']);
+            Route::delete('/faculties/{faculty}', [OrganizationController::class, 'destroyFaculty']);
             Route::post('/study-programs', [OrganizationController::class, 'storeStudyProgram']);
+            Route::put('/study-programs/{studyProgram}', [OrganizationController::class, 'updateStudyProgram']);
+            Route::delete('/study-programs/{studyProgram}', [OrganizationController::class, 'destroyStudyProgram']);
             Route::post('/units', [OrganizationController::class, 'storeUnit']);
+            Route::put('/units/{unit}', [OrganizationController::class, 'updateUnit']);
+            Route::delete('/units/{unit}', [OrganizationController::class, 'destroyUnit']);
         });
 
         Route::middleware('permission:standards.view')->group(function () {
