@@ -129,6 +129,22 @@ class SelfEvaluationController extends Controller
         return response()->json($result->load(['indicator', 'unit', 'evidences']), 201);
     }
 
+    public function destroyResult(SelfEvaluation $selfEvaluation, SelfEvaluationResult $result)
+    {
+        abort_unless($result->self_evaluation_id === $selfEvaluation->id, 404);
+        abort_unless(in_array($selfEvaluation->status, ['draft', 'in_progress', 'returned'], true), 422, 'Penilaian tidak dapat dihapus pada status evaluasi saat ini.');
+
+        $filePaths = $result->evidences()->pluck('file_path')->all();
+
+        DB::transaction(fn () => $result->delete());
+
+        if ($filePaths) {
+            Storage::disk('local')->delete($filePaths);
+        }
+
+        return response()->json(['message' => 'Penilaian indikator berhasil dihapus.']);
+    }
+
     public function uploadEvidence(Request $request, SelfEvaluation $selfEvaluation, SelfEvaluationResult $result)
     {
         abort_unless($result->self_evaluation_id === $selfEvaluation->id, 404);
