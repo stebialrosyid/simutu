@@ -131,15 +131,15 @@ class StandardController extends Controller
 
     public function importTemplate()
     {
-        $csv = implode("\\n", [
+        $csv = implode(PHP_EOL, [
             'standard_code,standard_title,source_type,source_name,reference_code,category,description,indicator_code,indicator_statement,target,measurement_unit,mapped_source_type,mapped_source_name,mapped_reference_code,mapped_reference_title,study_program_code',
             'STD-001,Standar Kompetensi Lulusan,sn_dikti,Permendikbudristek SN Dikti,STD-SN-01,Pendidikan,Deskripsi standar,IND-001,"Rumusan indikator pertama",100%,Persen,accreditation,BAN-PT,LED-01,"Kriteria terkait",',
             'STD-001,Standar Kompetensi Lulusan,sn_dikti,Permendikbudristek SN Dikti,STD-SN-01,Pendidikan,Deskripsi standar,IND-002,"Rumusan indikator kedua",80%,Persen,accreditation,LAMEMBA,KR-02,"Kriteria LAM terkait",S1-MNJ',
             'STD-002,Standar Isi Pembelajaran,institutional,Standar Internal STEBIA,STD-INT-02,Pendidikan,Standar tambahan,,,,,,,,,',
-        ]) . "\\n";
+        ]) . PHP_EOL;
 
         return response()->streamDownload(function () use ($csv) {
-            echo "\\xEF\\xBB\\xBF" . $csv;
+            echo chr(239) . chr(187) . chr(191) . $csv;
         }, 'template-impor-standar-simutu.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
