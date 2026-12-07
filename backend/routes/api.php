@@ -56,6 +56,6 @@ Route::prefix('v1')->group(function () {
         });
 
         Route::post('/self-evaluations/{selfEvaluation}/review', [SelfEvaluationController::class, 'review'])
-            ->middleware(['permission:self-evaluation.review', 'auth:sanctum']);
+            ->middleware('permission:self-evaluation.review');
     });
 });
