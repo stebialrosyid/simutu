@@ -1,0 +1,17 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: simutu-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: simutu_institut
+      MYSQL_USER: simutu_user
+      MYSQL_PASSWORD: ${DB_PASSWORD:-GANTI_PASSWORD_KUAT}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-GANTI_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - simutu_mysql_data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+volumes:
+  simutu_mysql_data:
