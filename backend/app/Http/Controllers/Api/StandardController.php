@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Standard;
 use App\Models\StandardIndicator;
+use App\Models\StandardIndicatorMapping;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -155,6 +156,49 @@ class StandardController extends Controller
         $indicator->delete();
 
         return response()->json(['message' => 'Indikator berhasil dihapus.']);
+    }
+
+    public function storeMapping(Request $request, Standard $standard, StandardIndicator $indicator)
+    {
+        abort_unless($indicator->standard_id === $standard->id, 404);
+        abort_unless($standard->status === 'draft', 422, 'Pemetaan hanya dapat diubah saat standar berstatus Draft.');
+
+        $data = $request->validate([
+            'source_type' => ['required', Rule::in(['sn_dikti', 'accreditation', 'institutional'])],
+            'source_name' => ['nullable', 'string', 'max:200'],
+            'reference_code' => ['required', 'string', 'max:100'],
+            'reference_title' => ['nullable', 'string', 'max:500'],
+            'study_program_code' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $mapping = $indicator->mappings()->create($data);
+        return response()->json($mapping, 201);
+    }
+
+    public function updateMapping(Request $request, Standard $standard, StandardIndicator $indicator, StandardIndicatorMapping $mapping)
+    {
+        abort_unless($indicator->standard_id === $standard->id && $mapping->standard_indicator_id === $indicator->id, 404);
+        abort_unless($standard->status === 'draft', 422, 'Pemetaan hanya dapat diubah saat standar berstatus Draft.');
+
+        $data = $request->validate([
+            'source_type' => ['sometimes', 'required', Rule::in(['sn_dikti', 'accreditation', 'institutional'])],
+            'source_name' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'reference_code' => ['sometimes', 'required', 'string', 'max:100'],
+            'reference_title' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'study_program_code' => ['sometimes', 'nullable', 'string', 'max:50'],
+        ]);
+
+        $mapping->update($data);
+        return $mapping->fresh();
+    }
+
+    public function destroyMapping(Standard $standard, StandardIndicator $indicator, StandardIndicatorMapping $mapping)
+    {
+        abort_unless($indicator->standard_id === $standard->id && $mapping->standard_indicator_id === $indicator->id, 404);
+        abort_unless($standard->status === 'draft', 422, 'Pemetaan hanya dapat dihapus saat standar berstatus Draft.');
+
+        $mapping->delete();
+        return response()->json(['message' => 'Pemetaan referensi berhasil dihapus.']);
     }
 
     public function indicatorImportTemplate()
