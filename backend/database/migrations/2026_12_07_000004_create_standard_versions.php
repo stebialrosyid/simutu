@@ -66,10 +66,6 @@ return new class extends Migration {
             $table->index(['standard_version_id', 'sort_order'], 'standard_version_indicator_order_idx');
         });
 
-        Schema::table('standards', function (Blueprint $table) {
-            $table->foreign('active_version_id')->references('id')->on('standard_versions')->nullOnDelete();
-            $table->foreign('working_version_id')->references('id')->on('standard_versions')->nullOnDelete();
-        });
     }
 
     public function down(): void
