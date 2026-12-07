@@ -24,6 +24,9 @@ class DatabaseSeeder extends Seeder
             'master-data.manage' => 'Mengelola master data',
             'standards.view' => 'Melihat standar mutu',
             'standards.manage' => 'Mengelola standar mutu',
+            'self-evaluation.view' => 'Melihat evaluasi diri',
+            'self-evaluation.manage' => 'Mengelola pengisian evaluasi diri',
+            'self-evaluation.review' => 'Meninjau evaluasi diri',
             'audit.manage' => 'Mengelola audit',
             'reports.view' => 'Melihat laporan',
         ];
