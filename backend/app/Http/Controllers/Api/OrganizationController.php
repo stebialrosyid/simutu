@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api;
+namespace App\Http\Controllers\Api;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Institution;
-use App\\Models\\Faculty;
-use App\\Models\\StudyProgram;
-use App\\Models\\Unit;
-use Illuminate\\Http\\Request;
-use Illuminate\\Validation\\Rule;
+use App\Http\Controllers\Controller;
+use App\Models\Institution;
+use App\Models\Faculty;
+use App\Models\StudyProgram;
+use App\Models\Unit;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class OrganizationController extends Controller
 {
