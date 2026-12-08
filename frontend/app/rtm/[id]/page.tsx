@@ -10,7 +10,7 @@ type Person={id:number;name:string;email?:string};
 type Participant={id:number;name:string;position:string|null;attendance:string;user?:Person|null};
 type Finding={id:number;finding_code:string;title:string;status:string};
 type Action={id:number;title:string;decision:string;description:string|null;status:string;due_date:string|null;progress_notes:string|null;responsible?:Person|null;ami_finding?:Finding|null};
-type Meeting={id:number;code:string;title:string;academic_year:string|null;meeting_date:string;location:string|null;status:string;agenda:string|null;minutes:string|null;conclusion:string|null;institution?:{name:string};creator?:Person;approver?:Person;participants:Participant[];actions:Action[]};
+type Meeting={id:number;code:string;title:string;academic_year:string|null;meeting_date:string;location:string|null;status:string;agenda:string|null;minutes:string|null;conclusion:string|null;institution?:{id:number;name:string};creator?:Person;approver?:Person;participants:Participant[];actions:Action[]};
 type Options={users:Person[];findings:{id:number;finding_code:string;title:string;status:string;institution_id:number;scope:string;cycle_code:string}[]};
 type Me={user:{roles:Array<{permissions:Array<{name:string}>}>}};
 const statusLabel:Record<string,string>={draft:"Draft",scheduled:"Terjadwal",held:"Telah Dilaksanakan",approved:"Disahkan",closed:"Ditutup",planned:"Direncanakan",in_progress:"Dalam Proses",completed:"Selesai",verified:"Terverifikasi",cancelled:"Dibatalkan"};
@@ -40,7 +40,7 @@ export default function RtmDetailPage(){
  async function changeStatus(status:string){
   setSaving(true);setError("");setNotice("");
   try{
-   await api(`/rtm/meetings/${params.id}/status`,{method:"PATCH",body:JSON.stringify({status,...(status==="held"?{minutes,conclusion}:{})})});
+   if(status==="approved"){await api(`/rtm/meetings/${params.id}/approve`,{method:"POST"});}else{await api(`/rtm/meetings/${params.id}/status`,{method:"PATCH",body:JSON.stringify({status,...(status==="held"?{minutes,conclusion}:{})})});}
    setNotice("Status rapat berhasil diperbarui.");await load();
   }catch(e){setError(e instanceof Error?e.message:"Status rapat gagal diperbarui.");}
   finally{setSaving(false);}
@@ -76,7 +76,7 @@ export default function RtmDetailPage(){
     <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-slate-500">Status rapat</p><span className="mt-1 inline-block rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold">{statusLabel[meeting.status]||meeting.status}</span></div><div className="flex flex-wrap gap-2">
      {canManage&&meeting.status==="draft"&&<button disabled={saving} onClick={()=>void changeStatus("scheduled")} className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Jadwalkan Rapat</button>}
      {canManage&&meeting.status==="scheduled"&&<button disabled={saving} onClick={()=>void changeStatus("held")} className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Tandai Telah Dilaksanakan</button>}
-     {canManage&&meeting.status==="held"&&<button disabled={saving} onClick={()=>void changeStatus("approved")} className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Sahkan Hasil RTM</button>}
+     {canReview&&meeting.status==="held"&&<button disabled={saving} onClick={()=>void changeStatus("approved")} className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Sahkan Hasil RTM</button>}
      {canManage&&meeting.status==="approved"&&<button disabled={saving} onClick={()=>void changeStatus("closed")} className="rounded-lg border px-3 py-2 text-sm">Tutup Rapat</button>}
      <button onClick={()=>void load()} className="rounded-lg border p-2" title="Muat ulang"><RefreshCw size={16}/></button>
     </div></div>
