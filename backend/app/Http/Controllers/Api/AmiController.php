@@ -76,11 +76,15 @@ class AmiController extends Controller
         $data = $request->validate([
             'status' => ['required', Rule::in(['planned', 'in_progress', 'completed', 'closed'])],
         ]);
-        if ($amiCycle->status === 'closed') {
-            return response()->json(['message' => 'Periode AMI yang sudah ditutup tidak dapat diubah.'], 422);
+        $allowed = ['draft' => 'planned', 'planned' => 'in_progress', 'in_progress' => 'completed', 'completed' => 'closed'];
+        if (($allowed[$amiCycle->status] ?? null) !== $data['status']) {
+            return response()->json(['message' => 'Perubahan status periode AMI harus mengikuti urutan Draft, Terencana, Berlangsung, Selesai, lalu Ditutup.'], 422);
         }
         if ($data['status'] === 'in_progress' && !$amiCycle->assignments()->exists()) {
             return response()->json(['message' => 'Tambahkan minimal satu penugasan sebelum memulai AMI.'], 422);
+        }
+        if ($data['status'] === 'completed' && $amiCycle->assignments()->where('status', '!=', 'reviewed')->exists()) {
+            return response()->json(['message' => 'Semua penugasan harus selesai ditinjau sebelum periode AMI dinyatakan selesai.'], 422);
         }
         $amiCycle->status = $data['status'];
         if ($data['status'] === 'in_progress') $amiCycle->started_at = now();
@@ -98,7 +102,7 @@ class AmiController extends Controller
 
         $data = $request->validate([
             'auditee_type' => ['required', Rule::in(['institution', 'faculty', 'study_program', 'unit'])],
-            'auditee_id' => ['nullable', 'integer'],
+            'auditee_id' => ['required_unless:auditee_type,institution', 'nullable', 'integer'],
             'lead_auditor_id' => ['required', 'exists:users,id'],
             'auditor_ids' => ['required', 'array', 'min:1'],
             'auditor_ids.*' => ['integer', 'distinct', 'exists:users,id'],
@@ -239,7 +243,7 @@ class AmiController extends Controller
 
     public function verifyFinding(Request $request, AmiFinding $amiFinding)
     {
-        if (!in_array($amiFinding->status, ['submitted', 'rejected'], true)) {
+        if ($amiFinding->status !== 'submitted') {
             return response()->json(['message' => 'Temuan harus diajukan untuk verifikasi terlebih dahulu.'], 422);
         }
         $data = $request->validate([
@@ -276,7 +280,7 @@ class AmiController extends Controller
 
     public function uploadFindingEvidence(Request $request, AmiFinding $amiFinding)
     {
-        if (in_array($amiFinding->status, ['verified', 'closed'], true)) {
+        if (!in_array($amiFinding->status, ['open', 'in_progress', 'rejected'], true)) {
             return response()->json(['message' => 'Bukti tindak lanjut yang sudah diverifikasi tidak dapat diubah.'], 422);
         }
         $request->validate(['file' => ['required', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png']]);
