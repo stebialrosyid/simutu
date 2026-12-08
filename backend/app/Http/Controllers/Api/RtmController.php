@@ -159,7 +159,7 @@ class RtmController extends Controller
         }
 
         $action = $rtmMeeting->actions()->create($data + ['created_by' => $request->user()->id]);
-        return response()->json(['data' => $action->load(['responsible:id,name', 'amiFinding:id,finding_code,title'])], 201);
+        return response()->json(['data' => $action->fresh()->load(['responsible:id,name', 'amiFinding:id,finding_code,title'])], 201);
     }
 
     public function updateAction(Request $request, RtmMeeting $rtmMeeting, RtmAction $rtmAction)
