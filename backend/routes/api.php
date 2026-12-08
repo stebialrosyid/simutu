@@ -15,7 +15,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
-        Route::get('/dashboard', [DashboardController::class, 'index']);
+        Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('permission:dashboard.view');
 
         Route::middleware('permission:users.view')->get('/users', [UserController::class, 'index']);
         Route::middleware('permission:users.manage')->group(function () {
