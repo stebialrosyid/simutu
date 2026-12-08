@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Institution;
+use App\Models\QualityImprovementEvidence;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
