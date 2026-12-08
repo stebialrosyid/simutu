@@ -134,12 +134,20 @@ class AmiController extends Controller
 
             $standards = \\App\\Models\\Standard::where('institution_id', $amiCycle->institution_id)
                 ->where('status', 'active')
-                ->with('activeVersion.indicators')
+                ->with('activeVersion.indicators.mappings')
                 ->get();
+            $programCodes = [];
+            if ($data['auditee_type'] === 'study_program' && $programId) {
+                $programCodes = [StudyProgram::whereKey($programId)->value('code')];
+            } elseif ($data['auditee_type'] === 'faculty' && $facultyId) {
+                $programCodes = StudyProgram::where('faculty_id', $facultyId)->pluck('code')->all();
+            }
             foreach ($standards as $standard) {
                 $version = $standard->activeVersion;
                 if (!$version) continue;
                 foreach ($version->indicators as $indicator) {
+                    $mappedPrograms = $indicator->mappings->pluck('study_program_code')->filter()->unique()->values()->all();
+                    if ($programCodes && $mappedPrograms && !array_intersect($programCodes, $mappedPrograms)) continue;
                     $assignment->checklistItems()->create([
                         'standard_version_id' => $version->id,
                         'standard_indicator_id' => $indicator->id,
