@@ -12,6 +12,7 @@ use App\\Models\\Faculty;
 use App\\Models\\StudyProgram;
 use App\\Models\\Unit;
 use App\\Models\\User;
+use App\\Models\\SelfEvaluationResult;
 use Illuminate\\Http\\Request;
 use Illuminate\\Support\\Facades\\DB;
 use Illuminate\\Support\\Facades\\Storage;
@@ -251,12 +252,24 @@ class AmiController extends Controller
     public function showAssignment(AmiAssignment $amiAssignment)
     {
         $amiAssignment->load([
-            'cycle:id,code,title,status', 'faculty:id,name',
+            'cycle:id,code,title,status,institution_id', 'faculty:id,name',
             'studyProgram:id,name', 'unit:id,name',
             'leadAuditor:id,name', 'auditors:id,name',
             'checklistItems.evidences.uploader:id,name',
             'findings.actionOwner:id,name', 'findings.verifier:id,name', 'findings.evidences.uploader:id,name',
         ]);
+        $indicatorIds = $amiAssignment->checklistItems->pluck('standard_indicator_id')->filter()->unique();
+        $evaluations = SelfEvaluationResult::whereIn('standard_indicator_id', $indicatorIds)
+            ->whereHas('selfEvaluation', fn ($q) => $q
+                ->where('institution_id', $amiAssignment->cycle->institution_id)
+                ->where('status', 'verified'))
+            ->with('selfEvaluation:id,title,period_start,period_end')
+            ->latest()
+            ->get()
+            ->groupBy('standard_indicator_id');
+        foreach ($amiAssignment->checklistItems as $item) {
+            $item->setAttribute('latest_self_evaluation', $evaluations->get($item->standard_indicator_id)?->first());
+        }
         return response()->json(['data' => $amiAssignment]);
     }
 
