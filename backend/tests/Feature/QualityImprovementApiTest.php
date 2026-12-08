@@ -262,6 +262,38 @@ class QualityImprovementApiTest extends TestCase
         ])->assertUnprocessable();
     }
 
+    public function test_quality_improvement_report_can_filter_by_program_year_and_status(): void
+    {
+        $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'PM-REPORT-FILTER']);
+        $manager = $this->userWithPermissions(['quality-improvement.view', 'quality-improvement.manage'], 'Admin SPMI');
+
+        $oldProgram = $this->actingAs($manager)->postJson('/api/v1/quality-improvements', [
+            'institution_id' => $institution->id, 'code' => 'PM-FILTER-2025',
+            'title' => 'Program tahun 2025', 'problem_statement' => 'Masalah tahun 2025.',
+            'improvement_plan' => 'Rencana tahun 2025.', 'source_type' => 'institutional_initiative',
+            'start_date' => '2025-03-01',
+        ])->assertCreated();
+
+        $currentProgram = $this->postJson('/api/v1/quality-improvements', [
+            'institution_id' => $institution->id, 'code' => 'PM-FILTER-2026',
+            'title' => 'Program tahun 2026', 'problem_statement' => 'Masalah tahun 2026.',
+            'improvement_plan' => 'Rencana tahun 2026.', 'source_type' => 'institutional_initiative',
+            'start_date' => '2026-02-01',
+        ])->assertCreated();
+        $currentId = $currentProgram->json('data.id');
+        $this->patchJson("/api/v1/quality-improvements/{$currentId}/status", ['status' => 'approved'])->assertOk();
+        $this->patchJson("/api/v1/quality-improvements/{$currentId}/status", ['status' => 'in_progress'])->assertOk();
+
+        $this->getJson('/api/v1/quality-improvements/report?year=2026&status=in_progress')
+            ->assertOk()
+            ->assertJsonPath('summary.total', 1)
+            ->assertJsonPath('summary.in_progress', 1)
+            ->assertJsonPath('programs.0.code', 'PM-FILTER-2026')
+            ->assertJsonPath('programs.0.program_year', 2026)
+            ->assertJsonPath('available_years.0', 2026)
+            ->assertJsonPath('available_years.1', 2025);
+    }
+
     public function test_quality_improvement_report_summarizes_status_and_progress(): void
     {
         $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'PM-REPORT']);
