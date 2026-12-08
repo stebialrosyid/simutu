@@ -9,6 +9,7 @@ use App\Models\SelfEvaluationResult;
 use App\Models\Faculty;
 use App\Models\StudyProgram;
 use App\Models\Unit;
+use App\Models\Institution;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -105,6 +106,47 @@ class SelfEvaluationController extends Controller
             }
         });
     }
+    public function options(Request $request)
+    {
+        $user = $request->user();
+        if ($this->isGlobalReader($user)) {
+            return response()->json([
+                'institutions' => Institution::orderBy('name')->get(['id', 'name']),
+                'faculties' => Faculty::orderBy('name')->get(['id', 'institution_id', 'name']),
+                'study_programs' => StudyProgram::with('faculty:id,name')->orderBy('name')->get(['id', 'faculty_id', 'name']),
+                'units' => Unit::orderBy('name')->get(['id', 'institution_id', 'name']),
+            ]);
+        }
+
+        $scopes = DB::table('user_ami_scopes')->where('user_id', $user->id)->get();
+        $institutionIds = $scopes->where('auditee_type', 'institution')->pluck('auditee_id')->all();
+        $facultyIds = $scopes->where('auditee_type', 'faculty')->pluck('auditee_id')->all();
+        $programIds = $scopes->where('auditee_type', 'study_program')->pluck('auditee_id')->all();
+        $unitIds = $scopes->where('auditee_type', 'unit')->pluck('auditee_id')->all();
+
+        if ($institutionIds) {
+            $faculties = Faculty::whereIn('institution_id', $institutionIds)->orderBy('name')->get(['id', 'institution_id', 'name']);
+            $programs = StudyProgram::whereHas('faculty', fn ($q) => $q->whereIn('institution_id', $institutionIds))->with('faculty:id,name')->orderBy('name')->get(['id', 'faculty_id', 'name']);
+            $units = Unit::whereIn('institution_id', $institutionIds)->orderBy('name')->get(['id', 'institution_id', 'name']);
+            $institutions = Institution::whereIn('id', $institutionIds)->orderBy('name')->get(['id', 'name']);
+        } else {
+            $childProgramIds = $facultyIds ? StudyProgram::whereIn('faculty_id', $facultyIds)->pluck('id')->all() : [];
+            $programIds = array_values(array_unique([...$programIds, ...$childProgramIds]));
+            $faculties = Faculty::whereIn('id', $facultyIds)->orderBy('name')->get(['id', 'institution_id', 'name']);
+            $programs = StudyProgram::whereIn('id', $programIds)->with('faculty:id,name')->orderBy('name')->get(['id', 'faculty_id', 'name']);
+            $units = Unit::whereIn('id', $unitIds)->orderBy('name')->get(['id', 'institution_id', 'name']);
+            $institutionIds = $faculties->pluck('institution_id')->merge($units->pluck('institution_id'))->unique()->values()->all();
+            $institutions = Institution::whereIn('id', $institutionIds)->orderBy('name')->get(['id', 'name']);
+        }
+
+        return response()->json([
+            'institutions' => $institutions,
+            'faculties' => $faculties,
+            'study_programs' => $programs,
+            'units' => $units,
+        ]);
+    }
+
     public function index(Request $request)
     {
         $query = SelfEvaluation::query()
