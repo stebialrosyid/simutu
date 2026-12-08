@@ -181,3 +181,48 @@ a { transition: color .16s ease; }
   .simutu-stat-icon { width:32px; height:32px; }
   .simutu-login-card { padding:28px 23px; }
 }
+
+
+/* Shared module workspace */
+.simutu-sidebar { position:sticky; top:0; height:100vh; min-height:100vh; overflow-y:auto; }
+.simutu-sidebar-profile { display:flex; align-items:center; gap:10px; padding:0 0 14px; border-bottom:1px solid rgba(190,211,236,.13); }
+.simutu-sidebar-profile .simutu-avatar { flex:0 0 36px; }
+.simutu-module-content { min-height:calc(100vh - 78px); background:linear-gradient(145deg,#f7f9fd 0%,#f1f5fb 100%); }
+.simutu-module-content > main.min-h-screen,
+.simutu-module-content > div.min-h-screen { min-height:calc(100vh - 78px); background:transparent !important; }
+.simutu-module-content > main.min-h-screen { padding-bottom:36px; }
+.simutu-module-content > main.min-h-screen > header {
+  position:relative; background:rgba(255,255,255,.84); border-color:#e7edf5;
+  box-shadow:0 3px 16px rgba(26,48,80,.025); backdrop-filter:blur(12px);
+}
+.simutu-module-content > main.min-h-screen > header > div,
+.simutu-module-content > div.min-h-screen > header > div { max-width:1440px; }
+.simutu-module-content h1 { letter-spacing:-.035em; color:#1a304e; }
+.simutu-module-content h2 { letter-spacing:-.025em; color:#243a58; }
+.simutu-module-content section.rounded-xl,
+.simutu-module-content section.rounded-2xl,
+.simutu-module-content article.rounded-xl,
+.simutu-module-content article.rounded-2xl {
+  border-color:#e5ebf3; border-radius:16px; box-shadow:0 5px 22px rgba(25,48,79,.045);
+}
+.simutu-module-content .rounded-lg.border,
+.simutu-module-content .rounded-xl.border,
+.simutu-module-content .rounded-2xl.border {
+  border-color:#e3eaf3;
+}
+.simutu-module-content button.rounded-lg,
+.simutu-module-content button.rounded-xl {
+  border-radius:10px; font-weight:650;
+}
+.simutu-module-content table { width:100%; }
+.simutu-module-content thead th { padding-top:13px; padding-bottom:13px; background:#f7f9fc; }
+.simutu-module-content tbody td { border-color:#edf1f6; }
+.simutu-shell-loading { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 40%,#fff,#f1f5fb 70%); }
+.simutu-loading-mark { width:54px; height:54px; display:grid; place-items:center; border-radius:17px; color:white; background:linear-gradient(145deg,#31aaa5,#2867c8); box-shadow:0 10px 26px rgba(40,112,175,.2); }
+
+@media (max-width:760px) {
+  .simutu-sidebar { position:relative; top:auto; height:auto; min-height:auto; max-height:72vh; overflow-y:auto; }
+  .simutu-module-content { min-height:calc(100vh - 68px); }
+  .simutu-module-content > main.min-h-screen,
+  .simutu-module-content > div.min-h-screen { min-height:calc(100vh - 68px); }
+}
