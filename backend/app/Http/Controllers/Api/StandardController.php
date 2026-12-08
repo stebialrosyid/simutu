@@ -354,7 +354,12 @@ class StandardController extends Controller
         try {
             if ($extension === 'xlsx') {
                 $spreadsheet = IOFactory::load($uploaded->getRealPath());
-                $rawRows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+                $worksheet = $spreadsheet->getActiveSheet();
+                if ($worksheet->getHighestDataRow() > 2001) {
+                    $spreadsheet->disconnectWorksheets();
+                    return response()->json(['message' => 'Maksimal 2.000 baris data ditambah satu baris header per proses impor.'], 422);
+                }
+                $rawRows = $worksheet->toArray(null, false, false, false);
                 $spreadsheet->disconnectWorksheets();
             } else {
                 $handle = fopen($uploaded->getRealPath(), 'r');
@@ -366,6 +371,10 @@ class StandardController extends Controller
                 $delimiter = substr_count((string) $firstLine, ';') > substr_count((string) $firstLine, ',') ? ';' : ',';
                 $rawRows = [];
                 while (($values = fgetcsv($handle, 0, $delimiter)) !== false) {
+                    if (count($rawRows) >= 2001) {
+                        fclose($handle);
+                        return response()->json(['message' => 'Maksimal 2.000 baris data ditambah satu baris header per proses impor.'], 422);
+                    }
                     $rawRows[] = $values;
                 }
                 fclose($handle);
@@ -525,7 +534,12 @@ class StandardController extends Controller
         if ($extension === 'xlsx') {
             try {
                 $spreadsheet = IOFactory::load($uploaded->getRealPath());
-                $rawRows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+                $worksheet = $spreadsheet->getActiveSheet();
+                if ($worksheet->getHighestDataRow() > 2001) {
+                    $spreadsheet->disconnectWorksheets();
+                    return response()->json(['message' => 'Maksimal 2.000 baris data ditambah satu baris header per proses impor.'], 422);
+                }
+                $rawRows = $worksheet->toArray(null, false, false, false);
                 $spreadsheet->disconnectWorksheets();
             } catch (\Throwable $exception) {
                 return response()->json(['message' => 'File Excel tidak dapat dibaca. Pastikan menggunakan template .xlsx dari SIMUTU.'], 422);
@@ -539,6 +553,10 @@ class StandardController extends Controller
             rewind($handle);
             $delimiter = substr_count((string) $firstLine, ';') > substr_count((string) $firstLine, ',') ? ';' : ',';
             while (($values = fgetcsv($handle, 0, $delimiter)) !== false) {
+                if (count($rawRows) >= 2001) {
+                    fclose($handle);
+                    return response()->json(['message' => 'Maksimal 2.000 baris data ditambah satu baris header per proses impor.'], 422);
+                }
                 $rawRows[] = $values;
             }
             fclose($handle);
