@@ -125,8 +125,8 @@ export default function Home() {
           <div className="simutu-hero">
             <div className="simutu-hero-copy">
               <div className="simutu-hero-kicker">PENJAMINAN MUTU INTERNAL · STEBIA</div>
-              <h1>Satu Sistem untuk Mutu yang Lebih Terukur.</h1>
-              <p>{data?.institution?.name || "Sekolah Tinggi Ekonomi dan Bisnis Islam Al Rosyid Bojonegoro Jawa Timur"} · Pengelolaan standar, evaluasi, audit, dan peningkatan mutu institusi dalam satu sistem.</p>
+              <h1>{data?.institution?.name || "SEKOLAH TINGGI EKONOMI DAN BISNIS ISLAM AL ROSYID BOJONEGORO JAWA TIMUR"}</h1>
+              <p><strong>Satu Sistem untuk Mutu yang Lebih Terukur.</strong> Pengelolaan standar, evaluasi, audit, dan peningkatan mutu institusi dalam satu sistem.</p>
             </div>
             <div className="simutu-hero-icon"><Activity size={43} strokeWidth={1.5} /></div>
           </div>
