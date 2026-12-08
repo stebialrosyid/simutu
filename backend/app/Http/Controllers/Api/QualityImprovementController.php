@@ -215,9 +215,10 @@ class QualityImprovementController extends Controller
         }
 
         $disposition = $inline ? 'inline' : 'attachment';
+        $fallbackFilename = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename) ?: 'download';
         return response($contents, 200, [
             'Content-Type' => $mimeType,
-            'Content-Disposition' => $disposition . '; filename="' . addcslashes($filename, '"\\\\') . '"; filename*=UTF-8\\'\\'' . rawurlencode($filename),
+            'Content-Disposition' => $disposition . '; filename="' . $fallbackFilename . '"; filename*=UTF-8\'\'' . rawurlencode($filename),
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);
