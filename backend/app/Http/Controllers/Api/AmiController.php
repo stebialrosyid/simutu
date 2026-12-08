@@ -26,6 +26,89 @@ class AmiController extends Controller
         return $assignment->cycle()->where('status', 'in_progress')->exists();
     }
 
+    private function isAmiAdministrator(User $user): bool
+    {
+        return $user->hasRole('Super Admin') || $user->hasRole('Admin SPMI');
+    }
+
+    private function isReviewer(User $user): bool
+    {
+        return $this->isAmiAdministrator($user) || $user->hasRole('Reviewer');
+    }
+
+    private function isAuditorOn(User $user, AmiAssignment $assignment): bool
+    {
+        return $assignment->auditors()->where('users.id', $user->id)->exists();
+    }
+
+    private function isAuditeeFor(User $user, AmiAssignment $assignment): bool
+    {
+        $assignment->loadMissing(['cycle', 'studyProgram']);
+        return DB::table('user_ami_scopes')->where('user_id', $user->id)->get()->contains(function ($scope) use ($assignment) {
+            return match ($scope->auditee_type) {
+                'institution' => (int) $scope->auditee_id === (int) $assignment->cycle->institution_id,
+                'faculty' => (int) $scope->auditee_id === (int) ($assignment->faculty_id ?? $assignment->studyProgram?->faculty_id),
+                'study_program' => (int) $scope->auditee_id === (int) $assignment->study_program_id,
+                'unit' => (int) $scope->auditee_id === (int) $assignment->unit_id,
+                default => false,
+            };
+        });
+    }
+
+    private function assertAssignmentView(User $user, AmiAssignment $assignment): void
+    {
+        if ($this->isReviewer($user) || ($user->hasRole('Auditor') && $this->isAuditorOn($user, $assignment))
+            || ($user->hasRole('Auditee') && $this->isAuditeeFor($user, $assignment))) {
+            return;
+        }
+        abort(403, 'Anda tidak memiliki akses ke penugasan AMI ini.');
+    }
+
+    private function assertAuditor(User $user, AmiAssignment $assignment): void
+    {
+        if ($user->hasRole('Super Admin')) return;
+        if (!$user->hasRole('Auditor') || !$this->isAuditorOn($user, $assignment)) {
+            abort(403, 'Hanya auditor yang ditugaskan yang dapat mengisi instrumen audit ini.');
+        }
+    }
+
+    private function assertAuditee(User $user, AmiFinding $finding): void
+    {
+        if ($user->hasRole('Super Admin')) return;
+        if (!$user->hasRole('Auditee') || !$this->isAuditeeFor($user, $finding->assignment)) {
+            abort(403, 'Akun ini tidak memiliki ruang lingkup untuk menindaklanjuti temuan tersebut.');
+        }
+        if ($finding->action_owner_id && (int) $finding->action_owner_id !== (int) $user->id) {
+            abort(403, 'Tindak lanjut temuan ini ditetapkan kepada pengguna lain.');
+        }
+    }
+
+    private function assertReviewerForAssignment(User $user, AmiAssignment $assignment): void
+    {
+        if ($user->hasRole('Super Admin')) return;
+        if (!$this->isReviewer($user) || $this->isAuditorOn($user, $assignment)) {
+            abort(403, 'Reviewer tidak boleh meninjau penugasan yang menjadi tanggung jawab auditnya sendiri.');
+        }
+    }
+
+    private function visibleAssignmentIds(User $user)
+    {
+        if ($this->isReviewer($user)) return null;
+        return AmiAssignment::with(['cycle', 'studyProgram'])->get()
+            ->filter(fn ($assignment) => ($user->hasRole('Auditor') && $this->isAuditorOn($user, $assignment))
+                || ($user->hasRole('Auditee') && $this->isAuditeeFor($user, $assignment)))
+            ->pluck('id');
+    }
+
+    private function assertCycleView(User $user, AmiCycle $cycle): void
+    {
+        if ($this->isReviewer($user)) return;
+        $visible = $cycle->assignments()->with('studyProgram')->get()
+            ->contains(fn ($assignment) => ($user->hasRole('Auditor') && $this->isAuditorOn($user, $assignment))
+                || ($user->hasRole('Auditee') && $this->isAuditeeFor($user, $assignment)));
+        if (!$visible) abort(403, 'Anda tidak memiliki akses ke periode AMI ini.');
+    }
+
     public function options()
     {
         return response()->json([
@@ -38,7 +121,10 @@ class AmiController extends Controller
 
     public function index(Request $request)
     {
+        $user = $request->user();
+        $visibleIds = $this->visibleAssignmentIds($user);
         $cycles = AmiCycle::query()
+            ->when($visibleIds !== null, fn ($q) => $q->whereHas('assignments', fn ($a) => $a->whereIn('id', $visibleIds)))
             ->with(['institution:id,name', 'creator:id,name'])
             ->withCount('assignments')
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
@@ -50,7 +136,10 @@ class AmiController extends Controller
 
     public function findings(Request $request)
     {
+        $user = $request->user();
+        $visibleIds = $this->visibleAssignmentIds($user);
         $findings = AmiFinding::query()
+            ->when($visibleIds !== null, fn ($q) => $q->whereIn('ami_assignment_id', $visibleIds))
             ->with([
                 'assignment.cycle:id,code,title',
                 'assignment.faculty:id,name',
@@ -89,8 +178,9 @@ class AmiController extends Controller
         return response()->json(['message' => 'Periode AMI berhasil dibuat.', 'data' => $cycle], 201);
     }
 
-    public function report(AmiCycle $amiCycle)
+    public function report(AmiCycle $amiCycle, Request $request)
     {
+        if (!$this->isReviewer($request->user())) abort(403, 'Laporan siklus hanya dapat diakses Admin SPMI dan Reviewer.');
         $amiCycle->load([
             'institution:id,name',
             'assignments.faculty:id,name',
@@ -133,8 +223,9 @@ class AmiController extends Controller
         ]);
     }
 
-    public function showCycle(AmiCycle $amiCycle)
+    public function showCycle(AmiCycle $amiCycle, Request $request)
     {
+        $this->assertCycleView($request->user(), $amiCycle);
         $amiCycle->load([
             'institution:id,name', 'creator:id,name',
             'assignments.faculty:id,name', 'assignments.studyProgram:id,name',
@@ -256,8 +347,9 @@ class AmiController extends Controller
         ], 201);
     }
 
-    public function showAssignment(AmiAssignment $amiAssignment)
+    public function showAssignment(AmiAssignment $amiAssignment, Request $request)
     {
+        $this->assertAssignmentView($request->user(), $amiAssignment);
         $amiAssignment->load([
             'cycle:id,code,title,status,institution_id', 'faculty:id,name',
             'studyProgram:id,name', 'unit:id,name',
@@ -282,6 +374,7 @@ class AmiController extends Controller
 
     public function assessChecklist(Request $request, AmiAssignment $amiAssignment, AmiChecklistItem $item)
     {
+        $this->assertAuditor($request->user(), $amiAssignment);
         if ($item->ami_assignment_id !== $amiAssignment->id) abort(404);
         if (!$this->cycleAllowsAuditChanges($amiAssignment)) {
             return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Perubahan instrumen dikunci.'], 422);
@@ -304,6 +397,7 @@ class AmiController extends Controller
 
     public function storeFinding(Request $request, AmiAssignment $amiAssignment)
     {
+        $this->assertAuditor($request->user(), $amiAssignment);
         if (!$this->cycleAllowsAuditChanges($amiAssignment)) {
             return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Pencatatan temuan dikunci.'], 422);
         }
@@ -330,6 +424,7 @@ class AmiController extends Controller
 
     public function updateFindingAction(Request $request, AmiFinding $amiFinding)
     {
+        $this->assertAuditee($request->user(), $amiFinding);
         if (!$this->cycleAllowsAuditChanges($amiFinding->assignment)) {
             return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Tindak lanjut dikunci.'], 422);
         }
@@ -339,7 +434,7 @@ class AmiController extends Controller
         $data = $request->validate([
             'root_cause' => ['nullable', 'string'],
             'corrective_action' => ['required', 'string'],
-            'action_owner_id' => ['required', 'exists:users,id'],
+            'action_owner_id' => $request->user()->hasRole('Super Admin') ? ['required', 'exists:users,id'] : ['required', Rule::in([$request->user()->id])],
             'due_date' => ['required', 'date'],
             'status' => ['required', Rule::in(['in_progress', 'submitted'])],
         ]);
@@ -349,6 +444,8 @@ class AmiController extends Controller
 
     public function verifyFinding(Request $request, AmiFinding $amiFinding)
     {
+        $this->assertReviewerForAssignment($request->user(), $amiFinding->assignment);
+        if ($amiFinding->action_owner_id === $request->user()->id && !$request->user()->hasRole('Super Admin')) abort(403, 'Penanggung jawab tindak lanjut tidak boleh memverifikasi tindak lanjutnya sendiri.');
         if (!$this->cycleAllowsAuditChanges($amiFinding->assignment)) {
             return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Verifikasi temuan dikunci.'], 422);
         }
@@ -373,6 +470,7 @@ class AmiController extends Controller
 
     public function uploadChecklistEvidence(Request $request, AmiAssignment $amiAssignment, AmiChecklistItem $item)
     {
+        $this->assertAuditor($request->user(), $amiAssignment);
         if ($item->ami_assignment_id !== $amiAssignment->id) abort(404);
         if (!$this->cycleAllowsAuditChanges($amiAssignment)) {
             return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Unggah bukti dikunci.'], 422);
@@ -395,6 +493,7 @@ class AmiController extends Controller
 
     public function uploadFindingEvidence(Request $request, AmiFinding $amiFinding)
     {
+        $this->assertAuditee($request->user(), $amiFinding);
         if (!$this->cycleAllowsAuditChanges($amiFinding->assignment)) {
             return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Unggah bukti tindak lanjut dikunci.'], 422);
         }
@@ -431,8 +530,9 @@ class AmiController extends Controller
         return Storage::disk('local')->download($amiEvidence->file_path, $amiEvidence->original_name);
     }
 
-    public function submitAssignment(AmiAssignment $amiAssignment)
+    public function submitAssignment(Request $request, AmiAssignment $amiAssignment)
     {
+        $this->assertAuditor($request->user(), $amiAssignment);
         if (!$this->cycleAllowsAuditChanges($amiAssignment)) {
             return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Pengiriman hasil audit dikunci.'], 422);
         }
@@ -448,6 +548,7 @@ class AmiController extends Controller
 
     public function reviewAssignment(Request $request, AmiAssignment $amiAssignment)
     {
+        $this->assertReviewerForAssignment($request->user(), $amiAssignment);
         if (!$this->cycleAllowsAuditChanges($amiAssignment)) {
             return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Peninjauan hasil audit dikunci.'], 422);
         }
