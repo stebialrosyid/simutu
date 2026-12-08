@@ -20,6 +20,7 @@ type Result = {
   indicator: Indicator;
   evidences: Evidence[];
 };
+type CurrentUser = { roles: { permissions: { name: string }[] }[] };
 type Evaluation = {
   id: number;
   title: string;
@@ -57,6 +58,8 @@ export default function SelfEvaluationDetailPage() {
   const router = useRouter();
   const id = params.id;
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const [canManage, setCanManage] = useState(false);
+  const [canReview, setCanReview] = useState(false);
   const [standards, setStandards] = useState<Standard[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -73,12 +76,15 @@ export default function SelfEvaluationDetailPage() {
     setLoading(true);
     setError("");
     try {
-      const [record, standardData] = await Promise.all([
+      const [record, standardData, me] = await Promise.all([
         api<Evaluation>(`/self-evaluations/${id}`),
         api<{ data: Standard[] }>("/standards?per_page=100"),
+        api<{ user: CurrentUser }>("/me"),
       ]);
       setEvaluation(record);
       setStandards(standardData.data);
+      setCanManage(me.user.roles.some(role => role.permissions.some(permission => permission.name === "self-evaluation.manage")));
+      setCanReview(me.user.roles.some(role => role.permissions.some(permission => permission.name === "self-evaluation.review")));
     } catch (e) {
       const message = e instanceof Error ? e.message : "Gagal memuat detail evaluasi.";
       setError(message);
@@ -212,7 +218,7 @@ export default function SelfEvaluationDetailPage() {
     }
   }
 
-  const editable = evaluation ? ["draft", "in_progress", "returned"].includes(evaluation.status) : false;
+  const editable = canManage && evaluation ? ["draft", "in_progress", "returned"].includes(evaluation.status) : false;
   const indicatorOptions = standards.flatMap(standard => {
     // Evaluations use the active version. A draft standard without an active
     // version may use its initial working draft.
@@ -244,7 +250,7 @@ export default function SelfEvaluationDetailPage() {
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700">{statusLabels[evaluation.status] ?? evaluation.status}</span>
             </div>
             {evaluation.review_notes && <div className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Catatan peninjau: {evaluation.review_notes}</div>}
-            {evaluation.status === "submitted" && <div className="mt-5 border-t pt-4">
+            {evaluation.status === "submitted" && canReview && <div className="mt-5 border-t pt-4">
               <label className="block text-sm font-medium">Catatan peninjau
                 <textarea rows={2} value={reviewNotes} onChange={e => setReviewNotes(e.target.value)} placeholder="Isi catatan jika perlu mengembalikan evaluasi..." className="mt-1 w-full rounded-lg border p-2.5"/>
               </label>
