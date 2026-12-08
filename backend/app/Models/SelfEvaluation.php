@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class SelfEvaluation extends Model
 {
     protected $fillable = [
-        'institution_id', 'academic_year_id', 'title', 'period_start', 'period_end',
+        'institution_id', 'scope_type', 'scope_id', 'academic_year_id', 'title', 'period_start', 'period_end',
         'status', 'review_notes', 'created_by', 'reviewed_by', 'submitted_at', 'reviewed_at',
     ];
 
@@ -31,6 +31,21 @@ class SelfEvaluation extends Model
     public function academicYear(): BelongsTo
     {
         return $this->belongsTo(AcademicYear::class);
+    }
+
+    public function faculty(): BelongsTo
+    {
+        return $this->belongsTo(Faculty::class, 'scope_id')->where('scope_type', 'faculty');
+    }
+
+    public function studyProgram(): BelongsTo
+    {
+        return $this->belongsTo(StudyProgram::class, 'scope_id')->where('scope_type', 'study_program');
+    }
+
+    public function scopeUnit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class, 'scope_id')->where('scope_type', 'unit');
     }
 
     public function creator(): BelongsTo
