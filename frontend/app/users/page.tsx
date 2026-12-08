@@ -10,7 +10,8 @@ type Role={id:number;name:string};
 type Scope={auditee_type:string;auditee_id:number};
 type User={id:number;name:string;email:string;is_active:boolean;roles:Role[];ami_scopes:Scope[]};
 type Option={id:number;name:string};
-type UserResponse={data:User[];roles:Role[]};\ntype Page<T>={data:T[]};
+type UserResponse={data:User[];roles:Role[]};
+type Page<T>={data:T[]};
 const types=[{value:"institution",label:"Institusi"},{value:"faculty",label:"Fakultas"},{value:"study_program",label:"Program Studi"},{value:"unit",label:"Unit Kerja"}];
 
 export default function UsersPage(){
