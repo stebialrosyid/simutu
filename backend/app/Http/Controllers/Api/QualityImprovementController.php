@@ -16,6 +16,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 
 class QualityImprovementController extends Controller
 {
@@ -147,7 +150,7 @@ class QualityImprovementController extends Controller
             $summary['completed'], $summary['evaluated'], $summary['cancelled'], $summary['overdue'],
             $summary['average_progress'], $summary['target_achieved'], $summary['target_not_achieved'],
             $summary['evidence_total'],
-        ]], null, 'A6');
+        ]], null, 'A6', true);
 
         $headers = [
             'Kode Program', 'Nama Program', 'Institusi', 'Penanggung Jawab', 'Tahun Program',
@@ -174,18 +177,83 @@ class QualityImprovementController extends Controller
             ];
         }
         if ($rows) {
-            $sheet->fromArray($rows, null, 'A9');
+            $sheet->fromArray($rows, null, 'A9', true);
         }
 
-        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
-        $sheet->getStyle('A5:L5')->getFont()->setBold(true);
-        $sheet->getStyle('A8:M8')->getFont()->setBold(true);
-        $sheet->getStyle('A8:M8')->getAlignment()->setWrapText(true);
-        $sheet->freezePane('A9');
-        $sheet->setAutoFilter('A8:M' . max(8, 8 + count($rows)));
-        foreach (range('A', 'M') as $column) {
-            $sheet->getColumnDimension($column)->setAutoSize(true);
+        // A professional, print-ready institutional report layout.
+        $lastRow = max(9, 8 + count($rows));
+        $sheet->getDefaultRowDimension()->setRowHeight(20);
+        $sheet->getDefaultColumnDimension()->setWidth(14);
+        $sheet->getStyle('A1:M' . $lastRow)->getFont()->setName('Aptos')->setSize(10)->getColor()->setARGB('FF243247');
+
+        $sheet->getStyle('A1:M1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 16, 'color' => ['argb' => 'FFFFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF172B4D']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'horizontal' => Alignment::HORIZONTAL_LEFT],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(34);
+        $sheet->getStyle('A2:M3')->getFont()->setSize(9)->getColor()->setARGB('FF526174');
+        $sheet->getStyle('A2:M3')->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
+        $sheet->mergeCells('A2:M2');
+        $sheet->getRowDimension(2)->setRowHeight(21);
+        $sheet->getRowDimension(3)->setRowHeight(21);
+
+        $sheet->getStyle('A5:L5')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 9, 'color' => ['argb' => 'FFFFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF245B68']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+        ]);
+        $sheet->getStyle('A6:L6')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 13, 'color' => ['argb' => 'FF17324D']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFEAF2F4']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FFD5E1E7']]],
+        ]);
+        $sheet->getRowDimension(5)->setRowHeight(34);
+        $sheet->getRowDimension(6)->setRowHeight(27);
+        $sheet->getStyle('A6:L6')->getNumberFormat()->setFormatCode('0');
+
+        $sheet->getStyle('A8:M8')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 9, 'color' => ['argb' => 'FFFFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF172B4D']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF40536D']]],
+        ]);
+        $sheet->getRowDimension(8)->setRowHeight(34);
+        if ($rows) {
+            $sheet->getStyle('A9:M' . $lastRow)->getAlignment()->setVertical(Alignment::VERTICAL_TOP)->setWrapText(true);
+            $sheet->getStyle('A9:M' . $lastRow)->getBorders()->getBottom()->setBorderStyle(Border::BORDER_HAIR)->getColor()->setARGB('FFE1E7EF');
+            for ($row = 9; $row <= $lastRow; $row++) {
+                if (($row - 9) % 2 === 1) {
+                    $sheet->getStyle('A' . $row . ':M' . $row)->getFill()
+                        ->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF4F7FA');
+                }
+                $sheet->getRowDimension($row)->setRowHeight(32);
+            }
         }
+
+        foreach (['A', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'] as $column) {
+            $sheet->getStyle($column . '9:' . $column . $lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        }
+        $sheet->getStyle('I9:I' . $lastRow)->getNumberFormat()->setFormatCode('0"%"');
+        $sheet->getStyle('K9:K' . $lastRow)->getNumberFormat()->setFormatCode('0');
+        $widths = [
+            'A' => 19, 'B' => 34, 'C' => 39, 'D' => 24, 'E' => 14, 'F' => 21,
+            'G' => 16, 'H' => 16, 'I' => 13, 'J' => 23, 'K' => 14, 'L' => 22, 'M' => 13,
+        ];
+        foreach ($widths as $column => $width) {
+            $sheet->getColumnDimension($column)->setWidth($width);
+        }
+
+        $sheet->freezePane('A9');
+        $sheet->setAutoFilter('A8:M' . max(8, $lastRow));
+        $sheet->getPageSetup()->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
+            ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4)
+            ->setFitToWidth(1)->setFitToHeight(0);
+        $sheet->getPageSetup()->setFitToPage(true)->setPrintArea('A1:M' . $lastRow)->setRowsToRepeatAtTopByStartAndEnd(8, 8);
+        $sheet->getPageMargins()->setTop(0.45)->setBottom(0.45)->setLeft(0.25)->setRight(0.25);
+        $sheet->getHeaderFooter()->setOddHeader('&C&B SIMUTU STEBIA');
+        $sheet->getHeaderFooter()->setOddFooter('&L Dokumen laporan internal&C Halaman &P dari &N&R Dicetak: &D');
 
         $filename = 'laporan-peningkatan-mutu-' . now()->format('Ymd-His') . '.xlsx';
         return response()->streamDownload(function () use ($spreadsheet) {
