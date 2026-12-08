@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\SelfEvaluationController;
 use App\Http\Controllers\Api\AmiController;
 use App\Http\Controllers\Api\RtmController;
+use App\Http\Controllers\Api\QualityImprovementController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\AppearanceController;
 
