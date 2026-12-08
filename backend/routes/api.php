@@ -75,6 +75,7 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('permission:audit.view')->group(function () {
             Route::get('/ami/options', [AmiController::class, 'options']);
+            Route::get('/ami/findings', [AmiController::class, 'findings']);
             Route::get('/ami/cycles', [AmiController::class, 'index']);
             Route::get('/ami/cycles/{amiCycle}', [AmiController::class, 'showCycle']);
             Route::get('/ami/assignments/{amiAssignment}', [AmiController::class, 'showAssignment']);
