@@ -112,15 +112,14 @@ class AmiController extends Controller
     public function options(Request $request)
     {
         $user = $request->user();
-        $visibleUsers = $this->isAmiAdministrator($user)
-            ? User::where('is_active', true)
-            : User::where('is_active', true)->whereKey($user->id);
+        $canManage = $this->isAmiAdministrator($user);
+        $visibleUsers = $canManage ? User::where('is_active', true) : User::where('is_active', true)->whereKey($user->id);
         return response()->json([
-            'faculties' => Faculty::select('id', 'code', 'name')->orderBy('name')->get(),
-            'study_programs' => StudyProgram::select('id', 'faculty_id', 'code', 'name')->with('faculty:id,name')->orderBy('name')->get(),
-            'units' => Unit::select('id', 'code', 'name')->orderBy('name')->get(),
+            'faculties' => $canManage ? Faculty::select('id', 'code', 'name')->orderBy('name')->get() : [],
+            'study_programs' => $canManage ? StudyProgram::select('id', 'faculty_id', 'code', 'name')->with('faculty:id,name')->orderBy('name')->get() : [],
+            'units' => $canManage ? Unit::select('id', 'code', 'name')->orderBy('name')->get() : [],
             'users' => (clone $visibleUsers)->select('id', 'name')->orderBy('name')->get(),
-            'auditors' => User::where('is_active', true)->whereHas('roles', fn ($q) => $q->whereIn('name', ['Auditor', 'Super Admin']))->select('id', 'name')->orderBy('name')->get(),
+            'auditors' => $canManage ? User::where('is_active', true)->whereHas('roles', fn ($q) => $q->whereIn('name', ['Auditor', 'Super Admin']))->select('id', 'name')->orderBy('name')->get() : [],
         ]);
     }
 
