@@ -10,7 +10,7 @@ type Role={id:number;name:string};
 type Scope={auditee_type:string;auditee_id:number};
 type User={id:number;name:string;email:string;is_active:boolean;roles:Role[];ami_scopes:Scope[]};
 type Option={id:number;name:string};
-type UserResponse={data:User[];roles:Role[]};
+type UserResponse={data:User[];roles:Role[]};\ntype Page<T>={data:T[]};
 const types=[{value:"institution",label:"Institusi"},{value:"faculty",label:"Fakultas"},{value:"study_program",label:"Program Studi"},{value:"unit",label:"Unit Kerja"}];
 
 export default function UsersPage(){
@@ -25,10 +25,10 @@ export default function UsersPage(){
   setLoading(true);setError("");
   try{
    const [u,i,f,p,n]=await Promise.all([
-    api<UserResponse>("/users"),api<Option[]>("/institutions"),api<Option[]>("/faculties"),
-    api<Option[]>("/study-programs"),api<Option[]>("/units")
+    api<UserResponse>("/users"),api<Option[]>("/institutions"),api<Page<Option>>("/faculties"),
+    api<Page<Option>>("/study-programs"),api<Page<Option>>("/units")
    ]);
-   setUsers(u.data);setRoles(u.roles);setOptions({institution:i,faculty:f,study_program:p,unit:n});
+   setUsers(u.data);setRoles(u.roles);setOptions({institution:i,faculty:f.data,study_program:p.data,unit:n.data});
   }catch(e){const m=e instanceof Error?e.message:"Gagal memuat pengguna.";setError(m);if(m.includes("Unauthenticated"))router.replace("/login");}
   finally{setLoading(false);}
  },[router]);
