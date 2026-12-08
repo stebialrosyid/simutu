@@ -31,9 +31,14 @@ class AmiController extends Controller
         return $user->hasRole('Super Admin') || $user->hasRole('Admin SPMI');
     }
 
-    private function isReviewer(User $user): bool
+    private function canViewAllAmi(User $user): bool
     {
         return $this->isAmiAdministrator($user) || $user->hasRole('Reviewer');
+    }
+
+    private function isReviewer(User $user): bool
+    {
+        return $user->hasRole('Super Admin') || $user->hasRole('Reviewer');
     }
 
     private function isAuditorOn(User $user, AmiAssignment $assignment): bool
@@ -57,7 +62,7 @@ class AmiController extends Controller
 
     private function assertAssignmentView(User $user, AmiAssignment $assignment): void
     {
-        if ($this->isReviewer($user) || ($user->hasRole('Auditor') && $this->isAuditorOn($user, $assignment))
+        if ($this->canViewAllAmi($user) || ($user->hasRole('Auditor') && $this->isAuditorOn($user, $assignment))
             || ($user->hasRole('Auditee') && $this->isAuditeeFor($user, $assignment))) {
             return;
         }
@@ -93,7 +98,7 @@ class AmiController extends Controller
 
     private function visibleAssignmentIds(User $user)
     {
-        if ($this->isReviewer($user)) return null;
+        if ($this->canViewAllAmi($user)) return null;
         return AmiAssignment::with(['cycle', 'studyProgram'])->get()
             ->filter(fn ($assignment) => ($user->hasRole('Auditor') && $this->isAuditorOn($user, $assignment))
                 || ($user->hasRole('Auditee') && $this->isAuditeeFor($user, $assignment)))
@@ -102,7 +107,7 @@ class AmiController extends Controller
 
     private function assertCycleView(User $user, AmiCycle $cycle): void
     {
-        if ($this->isReviewer($user)) return;
+        if ($this->canViewAllAmi($user)) return;
         $visible = $cycle->assignments()->with('studyProgram')->get()
             ->contains(fn ($assignment) => ($user->hasRole('Auditor') && $this->isAuditorOn($user, $assignment))
                 || ($user->hasRole('Auditee') && $this->isAuditeeFor($user, $assignment)));
@@ -184,7 +189,7 @@ class AmiController extends Controller
 
     public function report(Request $request, AmiCycle $amiCycle)
     {
-        if (!$this->isReviewer($request->user())) abort(403, 'Laporan siklus hanya dapat diakses Admin SPMI dan Reviewer.');
+        if (!$this->canViewAllAmi($request->user())) abort(403, 'Laporan siklus hanya dapat diakses Admin SPMI dan Reviewer.');
         $amiCycle->load([
             'institution:id,name',
             'assignments.faculty:id,name',
@@ -236,7 +241,7 @@ class AmiController extends Controller
             'assignments.unit:id,name', 'assignments.leadAuditor:id,name',
         ])->loadCount('assignments');
 
-        if (!$this->isReviewer($request->user())) {
+        if (!$this->canViewAllAmi($request->user())) {
             $visibleAssignments = $amiCycle->assignments->filter(fn ($assignment) =>
                 ($request->user()->hasRole('Auditor') && $this->isAuditorOn($request->user(), $assignment))
                 || ($request->user()->hasRole('Auditee') && $this->isAuditeeFor($request->user(), $assignment))
