@@ -22,7 +22,7 @@ export default function AmiPage() {
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
-  const [form,setForm]=useState({institution_id:"",code:"AMI-2026-001",title:"Audit Mutu Internal Tahun Akademik 2026/2027",academic_year:"2026/2027",period_start:"",period_end:"",scope:"",objectives:""});
+  const [form,setForm]=useState({institution_id:"",code:"",title:"Audit Mutu Internal Tahun Akademik 2026/2027",academic_year:"2026/2027",period_start:"",period_end:"",scope:"",objectives:""});
 
   const load=useCallback(async()=>{
     setLoading(true);setError("");
@@ -63,7 +63,7 @@ export default function AmiPage() {
         <h2 className="mb-4 font-semibold">Periode Audit Baru</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm font-medium md:col-span-2">Institusi<select required value={form.institution_id} onChange={e=>setForm({...form,institution_id:e.target.value})} className="mt-1 w-full rounded-lg border p-2.5"><option value="">Pilih institusi</option>{institutions.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
-          <label className="text-sm font-medium">Kode periode<input required maxLength={40} value={form.code} onChange={e=>setForm({...form,code:e.target.value.toUpperCase()})} className="mt-1 w-full rounded-lg border p-2.5"/></label>
+          <label className="text-sm font-medium">Kode periode<input required maxLength={40} value={form.code} placeholder="Contoh: AMI-2027-001" onChange={e=>setForm({...form,code:e.target.value.toUpperCase()})} className="mt-1 w-full rounded-lg border p-2.5"/></label>
           <label className="text-sm font-medium">Tahun akademik<input value={form.academic_year} onChange={e=>setForm({...form,academic_year:e.target.value})} placeholder="2026/2027" className="mt-1 w-full rounded-lg border p-2.5"/></label>
           <label className="text-sm font-medium md:col-span-2">Nama kegiatan<input required maxLength={200} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} className="mt-1 w-full rounded-lg border p-2.5"/></label>
           <label className="text-sm font-medium">Tanggal mulai<input type="date" required value={form.period_start} onChange={e=>setForm({...form,period_start:e.target.value})} className="mt-1 w-full rounded-lg border p-2.5"/></label>
