@@ -115,12 +115,11 @@ class RtmController extends Controller
 
     public function changeStatus(Request $request, RtmMeeting $rtmMeeting)
     {
-        $data = $request->validate(['status' => ['required', Rule::in(['scheduled', 'held', 'approved', 'closed'])]]);
+        $data = $request->validate(['status' => ['required', Rule::in(['scheduled', 'held', 'closed'])]]);
         $next = $data['status'];
         $allowed = [
             'draft' => ['scheduled'],
             'scheduled' => ['held'],
-            'held' => ['approved'],
             'approved' => ['closed'],
         ];
         abort_unless(in_array($next, $allowed[$rtmMeeting->status] ?? [], true), 422, 'Perubahan status rapat tidak sesuai urutan proses.');
@@ -128,12 +127,17 @@ class RtmController extends Controller
         if ($next === 'held') {
             $request->validate(['minutes' => ['required', 'string'], 'conclusion' => ['required', 'string']]);
             $rtmMeeting->update(['status' => $next, 'minutes' => $request->input('minutes'), 'conclusion' => $request->input('conclusion')]);
-        } elseif ($next === 'approved') {
-            $rtmMeeting->update(['status' => $next, 'approved_by' => $request->user()->id, 'approved_at' => now()]);
         } else {
             $rtmMeeting->update(['status' => $next]);
         }
 
+        return response()->json(['data' => $rtmMeeting->fresh()]);
+    }
+
+    public function approveMeeting(Request $request, RtmMeeting $rtmMeeting)
+    {
+        abort_unless($rtmMeeting->status === 'held', 422, 'Hanya rapat yang telah dilaksanakan yang dapat disahkan.');
+        $rtmMeeting->update(['status' => 'approved', 'approved_by' => $request->user()->id, 'approved_at' => now()]);
         return response()->json(['data' => $rtmMeeting->fresh()]);
     }
 
