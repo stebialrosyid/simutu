@@ -68,9 +68,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <aside className={"simutu-sidebar " + (menuOpen ? "simutu-sidebar-open" : "")}>
         <Link href="/" className="simutu-brand" onClick={() => setMenuOpen(false)}>
           <div className="simutu-brand-mark"><ShieldCheck size={23}/></div>
-          <div><div className="simutu-brand-name">SIMUTU</div><div className="simutu-brand-sub">STEBIA · Quality System</div></div>
+          <div><div className="simutu-brand-name">SIMUTU</div><div className="simutu-brand-sub">STEBIA · Sistem Penjaminan Mutu</div></div>
         </Link>
-        <div className="simutu-nav-label">Workspace</div>
+        <div className="simutu-nav-label">Menu Utama</div>
         <nav className="simutu-nav">
           {visibleNavigation.map(item => {
             const Icon = item.icon;
@@ -88,7 +88,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <header className="simutu-topbar">
           <div className="flex items-center gap-3">
             <button className="simutu-mobile-toggle" aria-label={menuOpen ? "Tutup navigasi" : "Buka navigasi"} onClick={() => setMenuOpen(value => !value)}>{menuOpen ? <X size={21}/> : <Menu size={21}/>}</button>
-            <div><div className="simutu-topbar-title">{pageTitle}</div><div className="simutu-topbar-sub">Sistem Penjaminan Mutu Internal · STEBIA</div></div>
+            <div><div className="simutu-topbar-title">{pageTitle}</div><div className="simutu-topbar-sub">STEBIA · Penjaminan Mutu Internal</div></div>
           </div>
           <div className="simutu-user-chip"><div className="simutu-avatar">{initials}</div><div className="hidden sm:block"><div className="simutu-user-name">{profile.name}</div><div className="simutu-user-role">{roleName}</div></div></div>
         </header>
