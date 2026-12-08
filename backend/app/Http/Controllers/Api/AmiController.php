@@ -519,7 +519,7 @@ class AmiController extends Controller
         $path = $file->store('ami/evidences', 'local');
         $evidence = $item->evidences()->create([
             'file_path' => $path,
-            'original_name' => $file->getClientOriginalName(),
+            'original_name' => $this->safeEvidenceFilename($file->getClientOriginalName()),
             'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
             'uploaded_by' => $request->user()->id,
@@ -541,7 +541,7 @@ class AmiController extends Controller
         $path = $file->store('ami/evidences', 'local');
         $evidence = $amiFinding->evidences()->create([
             'file_path' => $path,
-            'original_name' => $file->getClientOriginalName(),
+            'original_name' => $this->safeEvidenceFilename($file->getClientOriginalName()),
             'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
             'uploaded_by' => $request->user()->id,
@@ -562,7 +562,7 @@ class AmiController extends Controller
             abort(404);
         }
         if (!Storage::disk('local')->exists($evidence->file_path)) abort(404);
-        return Storage::disk('local')->download($evidence->file_path, $evidence->original_name);
+        return Storage::disk('local')->download($evidence->file_path, $this->safeEvidenceFilename($evidence->original_name));
     }
 
     public function downloadEvidence(Request $request, AmiEvidence $amiEvidence)
@@ -574,7 +574,7 @@ class AmiController extends Controller
         $assignment = $parent instanceof AmiChecklistItem ? $parent->assignment : $parent->assignment;
         $this->assertAssignmentView($request->user(), $assignment);
         if (!Storage::disk('local')->exists($amiEvidence->file_path)) abort(404);
-        return Storage::disk('local')->download($amiEvidence->file_path, $amiEvidence->original_name);
+        return Storage::disk('local')->download($amiEvidence->file_path, $this->safeEvidenceFilename($amiEvidence->original_name));
     }
 
     public function submitAssignment(Request $request, AmiAssignment $amiAssignment)
@@ -605,5 +605,17 @@ class AmiController extends Controller
         $request->validate(['decision' => ['required', Rule::in(['reviewed'])]]);
         $amiAssignment->update(['status' => 'reviewed', 'reviewed_at' => now()]);
         return response()->json(['message' => 'Hasil audit telah ditinjau.', 'data' => $amiAssignment]);
+    }
+
+    private function safeEvidenceFilename(?string $filename): string
+    {
+        $filename = str_replace('\\', '/', (string) $filename);
+        $filename = basename($filename);
+        $filename = preg_replace('/[\\x00-\\x1F\\x7F]/', '', $filename) ?? '';
+        $filename = preg_replace('/[<>:"|?*]/', '_', $filename) ?? '';
+        $filename = trim($filename, " .\\t\\n\\r\\0\\x0B");
+        $filename = mb_substr($filename, 0, 180);
+
+        return $filename !== '' ? $filename : 'bukti-dokumen';
     }
 }
