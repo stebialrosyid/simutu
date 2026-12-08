@@ -10,6 +10,7 @@ use App\Models\StandardIndicator;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -35,10 +36,17 @@ class SelfEvaluationApiTest extends TestCase
         ]);
 
         $user = User::factory()->create();
-        $role = Role::create(['name' => 'Pengisi Evaluasi']);
+        $role = Role::create(['name' => 'Auditee']);
         $manage = Permission::create(['name' => 'self-evaluation.manage']);
         $role->permissions()->attach($manage);
         $user->roles()->attach($role);
+        DB::table('user_ami_scopes')->insert([
+            'user_id' => $user->id,
+            'auditee_type' => 'institution',
+            'auditee_id' => $institution->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         $created = $this->actingAs($user)->postJson('/api/v1/self-evaluations', [
             'institution_id' => $institution->id,
@@ -68,7 +76,7 @@ class SelfEvaluationApiTest extends TestCase
             ->assertJsonPath('data.status', 'submitted');
 
         $reviewer = User::factory()->create();
-        $reviewRole = Role::create(['name' => 'Peninjau Mutu']);
+        $reviewRole = Role::create(['name' => 'Reviewer']);
         $reviewPermission = Permission::create(['name' => 'self-evaluation.review']);
         $reviewRole->permissions()->attach($reviewPermission);
         $reviewer->roles()->attach($reviewRole);
