@@ -355,6 +355,9 @@ class AmiController extends Controller
         if ($amiFinding->status !== 'submitted') {
             return response()->json(['message' => 'Temuan harus diajukan untuk verifikasi terlebih dahulu.'], 422);
         }
+        if (!$amiFinding->evidences()->exists()) {
+            return response()->json(['message' => 'Verifikasi belum dapat dilakukan. Unggah minimal satu bukti tindak lanjut terlebih dahulu.'], 422);
+        }
         $data = $request->validate([
             'decision' => ['required', Rule::in(['verified', 'rejected'])],
             'verification_notes' => ['required', 'string', 'min:5'],
