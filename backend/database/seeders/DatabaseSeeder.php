@@ -27,8 +27,12 @@ class DatabaseSeeder extends Seeder
             'self-evaluation.manage' => 'Mengelola pengisian evaluasi diri',
             'self-evaluation.review' => 'Meninjau evaluasi diri',
             'audit.view' => 'Melihat modul Audit Mutu Internal',
-            'audit.manage' => 'Mengelola siklus dan pelaksanaan audit',
+            'audit.manage' => 'Mengelola siklus dan penugasan audit',
+            'audit.perform' => 'Melaksanakan pemeriksaan instrumen audit',
+            'audit.followup' => 'Mengelola tindak lanjut temuan audit',
             'audit.review' => 'Meninjau hasil audit dan memverifikasi tindak lanjut',
+            'users.view' => 'Melihat akun dan peran pengguna',
+            'users.manage' => 'Mengelola akun dan peran pengguna',
             'reports.view' => 'Melihat laporan',
         ];
 
@@ -36,8 +40,39 @@ class DatabaseSeeder extends Seeder
             Permission::firstOrCreate(['name' => $name], ['description' => $description]);
         }
 
-        $role = Role::firstOrCreate(['name' => 'Super Admin'], ['description' => 'Administrator sistem']);
-        $role->permissions()->sync(Permission::pluck('id'));
+        $allPermissions = Permission::pluck('id');
+        $roleDefinitions = [
+            'Super Admin' => [
+                'description' => 'Administrator dengan kendali penuh seluruh sistem.',
+                'permissions' => $allPermissions->all(),
+            ],
+            'Admin SPMI' => [
+                'description' => 'Mengelola kegiatan penjaminan mutu dan administrasi AMI.',
+                'permissions' => ['dashboard.view', 'master-data.view', 'standards.view', 'self-evaluation.view', 'audit.view', 'audit.manage', 'audit.review', 'reports.view', 'users.view'],
+            ],
+            'Auditor' => [
+                'description' => 'Melaksanakan audit sesuai penugasan yang diberikan.',
+                'permissions' => ['dashboard.view', 'standards.view', 'audit.view', 'audit.perform'],
+            ],
+            'Reviewer' => [
+                'description' => 'Meninjau hasil audit dan memverifikasi tindak lanjut.',
+                'permissions' => ['dashboard.view', 'audit.view', 'audit.review', 'reports.view'],
+            ],
+            'Auditee' => [
+                'description' => 'Menindaklanjuti temuan audit sesuai ruang lingkup unitnya.',
+                'permissions' => ['dashboard.view', 'audit.view', 'audit.followup'],
+            ],
+        ];
+
+        foreach ($roleDefinitions as $name => $definition) {
+            $role = Role::firstOrCreate(['name' => $name], ['description' => $definition['description']]);
+            $permissionIds = is_array($definition['permissions'])
+                ? Permission::whereIn('name', $definition['permissions'])->pluck('id')->all()
+                : $definition['permissions'];
+            $role->permissions()->sync($permissionIds);
+        }
+
+        $role = Role::where('name', 'Super Admin')->firstOrFail();
 
         $this->call(StudyProgramSeeder::class);
 
