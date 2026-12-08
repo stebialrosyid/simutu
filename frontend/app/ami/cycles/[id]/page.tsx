@@ -10,7 +10,8 @@ type Person={id:number;name:string;email?:string};
 type Option={id:number;name:string;code?:string};
 type Assignment={id:number;auditee_type:string;status:string;scope_note:string|null;faculty?:Option;study_program?:Option;unit?:Option;lead_auditor?:Person;checklist_items_count?:number};
 type Cycle={id:number;code:string;title:string;academic_year:string|null;period_start:string;period_end:string;status:string;scope:string|null;objectives:string|null;assignments:Assignment[];institution?:{name:string}};
-type Options={faculties:Option[];study_programs:(Option&{faculty_id:number})[];units:Option[];users:Person[]};\ntype Me={user:{roles:Array<{permissions:Array<{name:string}>}>}};
+type Options={faculties:Option[];study_programs:(Option&{faculty_id:number})[];units:Option[];users:Person[]};
+type Me={user:{roles:Array<{permissions:Array<{name:string}>}>}};
 const statusLabel:Record<string,string>={assigned:"Ditugaskan",in_progress:"Berlangsung",submitted:"Diajukan",reviewed:"Ditinjau"};
 const auditeeLabel:Record<string,string>={institution:"Institusi",faculty:"Fakultas",study_program:"Program Studi",unit:"Unit Kerja"};
 
