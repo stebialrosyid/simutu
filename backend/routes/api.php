@@ -127,6 +127,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/quality-improvements/options', [QualityImprovementController::class, 'options']);
             Route::get('/quality-improvements', [QualityImprovementController::class, 'index']);
             Route::get('/quality-improvements/{program}', [QualityImprovementController::class, 'show']);
+            Route::get('/quality-improvements/{program}/evidences/{evidence}/download', [QualityImprovementController::class, 'downloadEvidence']);
         });
 
         Route::middleware('permission:quality-improvement.manage')->group(function () {
@@ -134,6 +135,8 @@ Route::prefix('v1')->group(function () {
             Route::put('/quality-improvements/{program}', [QualityImprovementController::class, 'update']);
             Route::patch('/quality-improvements/{program}/status', [QualityImprovementController::class, 'changeStatus']);
             Route::post('/quality-improvements/{program}/progress', [QualityImprovementController::class, 'addProgress']);
+            Route::post('/quality-improvements/{program}/evidences', [QualityImprovementController::class, 'uploadEvidence']);
+            Route::delete('/quality-improvements/{program}/evidences/{evidence}', [QualityImprovementController::class, 'destroyEvidence']);
         });
 
         Route::middleware('permission:quality-improvement.review')->post('/quality-improvements/{program}/evaluate', [QualityImprovementController::class, 'evaluate']);

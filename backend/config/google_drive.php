@@ -25,6 +25,8 @@ return [
 
     'ami_folder_id' => env('GOOGLE_DRIVE_AMI_FOLDER_ID'),
 
+    'quality_improvement_folder_id' => env('GOOGLE_DRIVE_QUALITY_IMPROVEMENT_FOLDER_ID', env('GOOGLE_DRIVE_ROOT_FOLDER_ID', '1_PSJ7Wo5v33BiZWrv5_IrYyMrePnUoQ9')),
+
     'scope' => env(
         'GOOGLE_DRIVE_SCOPE',
         'https://www.googleapis.com/auth/drive.file'

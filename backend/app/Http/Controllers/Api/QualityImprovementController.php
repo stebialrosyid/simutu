@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AmiFinding;
 use App\Models\QualityImprovementProgram;
+use App\Models\QualityImprovementEvidence;
+use App\Services\GoogleDriveStorage;
 use App\Models\RtmAction;
 use App\Models\SelfEvaluation;
 use App\Models\StandardIndicator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Storage;
 
 class QualityImprovementController extends Controller
 {
@@ -58,7 +61,7 @@ class QualityImprovementController extends Controller
     {
         return response()->json(['data' => $program->load([
             'institution:id,name', 'responsible:id,name', 'standard:id,code,title',
-            'indicator:id,code,statement', 'creator:id,name', 'evaluator:id,name', 'progressUpdates',
+            'indicator:id,code,statement', 'creator:id,name', 'evaluator:id,name', 'progressUpdates', 'evidences',
         ])]);
     }
 
@@ -149,6 +152,102 @@ class QualityImprovementController extends Controller
         ]);
 
         return response()->json(['data' => $program->fresh()->load('evaluator:id,name')]);
+    }
+
+
+    public function uploadEvidence(Request $request, QualityImprovementProgram $program)
+    {
+        abort_unless(in_array($program->status, ['proposed', 'approved', 'in_progress', 'completed'], true), 422, 'Bukti hanya dapat ditambahkan sebelum program dievaluasi atau dibatalkan.');
+
+        $data = $request->validate([
+            'file' => ['required', 'file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $file = $data['file'];
+        $filename = $this->safeEvidenceFilename($file->getClientOriginalName());
+
+        if (config('google_drive.enabled')) {
+            $folderId = config('google_drive.quality_improvement_folder_id');
+            abort_unless($folderId, 500, 'Folder Google Drive bukti Peningkatan Mutu belum dikonfigurasi.');
+            $uploaded = app(GoogleDriveStorage::class)->upload($file, $folderId, $filename);
+            $path = $uploaded['id'];
+            $disk = 'google';
+            $mimeType = $uploaded['mime_type'] ?: $file->getMimeType();
+            $fileSize = $uploaded['size'] ?: $file->getSize();
+        } else {
+            $path = $file->store("quality-improvements/{$program->id}", 'local');
+            $disk = 'local';
+            $mimeType = $file->getMimeType();
+            $fileSize = $file->getSize();
+        }
+
+        $evidence = $program->evidences()->create([
+            'file_path' => $path,
+            'storage_disk' => $disk,
+            'original_name' => $filename,
+            'mime_type' => $mimeType,
+            'file_size' => $fileSize,
+            'description' => $data['description'] ?? null,
+            'uploaded_by' => $request->user()->id,
+        ]);
+
+        return response()->json(['data' => $evidence->load('uploader:id,name')->makeHidden('file_path')], 201);
+    }
+
+    public function downloadEvidence(Request $request, QualityImprovementProgram $program, QualityImprovementEvidence $evidence)
+    {
+        abort_unless($evidence->program_id === $program->id, 404);
+        $filename = $this->safeEvidenceFilename($evidence->original_name);
+        $disk = $evidence->storage_disk ?: 'local';
+        $mimeType = $evidence->mime_type ?: 'application/octet-stream';
+        $inline = $request->boolean('inline');
+
+        if ($inline) {
+            abort_unless(in_array(strtolower($mimeType), ['application/pdf', 'image/jpeg', 'image/png', 'image/gif', 'image/webp'], true), 415, 'Jenis dokumen ini tidak dapat ditampilkan langsung. Silakan unduh.');
+        }
+
+        if ($disk === 'google') {
+            $contents = app(GoogleDriveStorage::class)->download($evidence->file_path)['stream'];
+        } else {
+            abort_unless(Storage::disk($disk)->exists($evidence->file_path), 404);
+            $contents = Storage::disk($disk)->get($evidence->file_path);
+        }
+
+        $disposition = $inline ? 'inline' : 'attachment';
+        $fallbackFilename = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename) ?: 'download';
+        return response($contents, 200, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => $disposition . '; filename="' . $fallbackFilename . '"; ' . "filename*=UTF-8''" . rawurlencode($filename),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function destroyEvidence(QualityImprovementProgram $program, QualityImprovementEvidence $evidence)
+    {
+        abort_unless($evidence->program_id === $program->id, 404);
+        abort_unless(in_array($program->status, ['proposed', 'approved', 'in_progress', 'completed'], true), 422, 'Bukti tidak dapat dihapus setelah program dievaluasi atau dibatalkan.');
+
+        $evidence->delete();
+        if ($evidence->storage_disk === 'google') {
+            app(GoogleDriveStorage::class)->trash($evidence->file_path);
+        } else {
+            Storage::disk($evidence->storage_disk ?: 'local')->delete($evidence->file_path);
+        }
+
+        return response()->json(['message' => 'Bukti pendukung berhasil dihapus.']);
+    }
+
+    private function safeEvidenceFilename(?string $filename): string
+    {
+        $filename = str_replace(chr(92), '/', (string) $filename);
+        $filename = basename($filename);
+        $filename = preg_replace('/[\x00-\x1F\x7F]/', '', $filename) ?? '';
+        $filename = preg_replace('/[<>:"|?*]/', '_', $filename) ?? '';
+        $filename = trim($filename, " .\t\n\r\0\x0B");
+        $filename = mb_substr($filename, 0, 180);
+        return $filename !== '' ? $filename : 'bukti-dokumen';
     }
 
     private function validatedData(Request $request, bool $partial = false, ?int $ignoreId = null): array

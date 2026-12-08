@@ -1,14 +1,15 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Pencil, RefreshCw, Send, X } from "lucide-react";
-import { api } from "@/lib/api";
+import { ArrowLeft, Pencil, RefreshCw, Send, X, Paperclip, Eye, Download, Trash2 } from "lucide-react";
+import { api, downloadFile, previewFile } from "@/lib/api";
 
 type Person={id:number;name:string};
 type Progress={id:number;progress_date:string;progress_percent:number;notes:string;creator?:Person|null};
-type Program={id:number;institution_id:number;code:string;title:string;problem_statement:string;improvement_plan:string;source_type:string;source_id:number|null;source_label:string|null;standard_id:number|null;baseline:string|null;target:string|null;success_indicator:string|null;responsible_user_id:number|null;start_date:string|null;due_date:string|null;status:string;result_description:string|null;effectiveness_evaluation:string|null;target_achieved:boolean|null;institution?:{id:number;name:string};responsible?:Person|null;standard?:{id:number;code:string;title:string}|null;creator?:Person|null;evaluator?:Person|null;progress_updates:Progress[]};
+type Evidence={id:number;original_name:string;description:string|null;file_size:number;mime_type?:string|null;uploader?:Person|null};
+type Program={id:number;institution_id:number;code:string;title:string;problem_statement:string;improvement_plan:string;source_type:string;source_id:number|null;source_label:string|null;standard_id:number|null;baseline:string|null;target:string|null;success_indicator:string|null;responsible_user_id:number|null;start_date:string|null;due_date:string|null;status:string;result_description:string|null;effectiveness_evaluation:string|null;target_achieved:boolean|null;institution?:{id:number;name:string};responsible?:Person|null;standard?:{id:number;code:string;title:string}|null;creator?:Person|null;evaluator?:Person|null;progress_updates:Progress[];evidences:Evidence[]};
 type Me={user:{roles:Array<{name:string;permissions:Array<{name:string}>}>}};
 type Source={id:number;type:string;code:string;title:string;institution_id:number|null};
 type Standard={id:number;code:string;title:string};
@@ -56,6 +57,30 @@ export default function QualityImprovementDetailPage(){
   }catch(e){setError(e instanceof Error?e.message:"Program gagal diperbarui.");}
   finally{setSaving(false);}
  }
+
+ async function uploadEvidence(event:ChangeEvent<HTMLInputElement>){
+  const file=event.target.files?.[0];if(!file)return;
+  const data=new FormData();data.append("file",file);data.append("description",file.name);
+  setSaving(true);setError("");setNotice("");
+  try{await api(`/quality-improvements/${params.id}/evidences`,{method:"POST",body:data});setNotice("Bukti pendukung berhasil diunggah.");await load();}
+  catch(e){setError(e instanceof Error?e.message:"Unggah bukti gagal.");}
+  finally{setSaving(false);event.target.value="";}
+ }
+ async function deleteEvidence(evidence:Evidence){
+  if(!window.confirm(`Hapus bukti "${evidence.original_name}"?`))return;
+  setSaving(true);setError("");setNotice("");
+  try{await api(`/quality-improvements/${params.id}/evidences/${evidence.id}`,{method:"DELETE"});setNotice("Bukti pendukung berhasil dihapus.");await load();}
+  catch(e){setError(e instanceof Error?e.message:"Bukti gagal dihapus.");}
+  finally{setSaving(false);}
+ }
+ async function viewEvidence(evidence:Evidence){
+  try{await previewFile(`/quality-improvements/${params.id}/evidences/${evidence.id}/download?inline=1`);}
+  catch(e){setError(e instanceof Error?e.message:"Pratinjau dokumen gagal.");}
+ }
+ async function downloadEvidence(evidence:Evidence){
+  try{await downloadFile(`/quality-improvements/${params.id}/evidences/${evidence.id}/download`,evidence.original_name);}
+  catch(e){setError(e instanceof Error?e.message:"Unduhan bukti gagal.");}
+ }
  async function addProgress(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setSaving(true);setError("");setNotice("");
   try{
@@ -95,6 +120,14 @@ export default function QualityImprovementDetailPage(){
    <section className="rounded-2xl border bg-white p-5 shadow-sm"><div><h2 className="font-semibold">Riwayat Progres Pelaksanaan</h2><p className="mt-1 text-xs text-slate-500">{program.progress_updates?.length||0} catatan perkembangan</p></div>
     {canManage&&program.status==="in_progress"&&<form onSubmit={addProgress} className="mt-4 grid gap-3 rounded-xl border bg-slate-50 p-4 sm:grid-cols-2"><h3 className="text-sm font-semibold sm:col-span-2">Tambah Catatan Progres</h3><label className="text-sm font-medium">Tanggal progres<input required type="date" value={form.progress_date} onChange={e=>setForm(v=>({...v,progress_date:e.target.value}))} className="mt-1 w-full rounded-lg border bg-white p-2.5"/></label><label className="text-sm font-medium">Capaian progres (%)<input required type="number" min="0" max="100" value={form.progress_percent} onChange={e=>setForm(v=>({...v,progress_percent:e.target.value}))} placeholder="Contoh: 40" className="mt-1 w-full rounded-lg border bg-white p-2.5"/></label><label className="text-sm font-medium sm:col-span-2">Uraian perkembangan<textarea required minLength={5} rows={3} value={form.notes} onChange={e=>setForm(v=>({...v,notes:e.target.value}))} placeholder="Jelaskan kegiatan yang telah dilakukan, hasil sementara, dan kendala jika ada." className="mt-1 w-full rounded-lg border bg-white p-2.5"/></label><div className="flex justify-end sm:col-span-2"><button disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><Send size={15}/>{saving?"Menyimpan...":"Simpan Catatan Progres"}</button></div></form>}
     {program.progress_updates?.length?<div className="mt-5 space-y-3">{program.progress_updates.map(p=><article key={p.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{date(p.progress_date)}</p><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{p.progress_percent}%</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600" style={{width:`${p.progress_percent}%`}}/></div><p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{p.notes}</p><p className="mt-2 text-xs text-slate-500">Dicatat oleh {p.creator?.name||"Pengguna SIMUTU"}</p></article>)}</div>:<p className="mt-4 rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">Belum ada catatan progres pelaksanaan.</p>}
+   </section>
+
+   <section className="rounded-2xl border bg-white p-5 shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Bukti Dukung Program</h2><p className="mt-1 text-xs text-slate-500">{program.evidences?.length||0} dokumen tersimpan di penyimpanan bukti SIMUTU</p></div>
+     {canManage&&["proposed","approved","in_progress","completed"].includes(program.status)&&<label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800"><Paperclip size={15}/> Unggah Bukti<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" className="hidden" disabled={saving} onChange={event=>void uploadEvidence(event)}/></label>}
+    </div>
+    {program.evidences?.length?<div className="mt-4 space-y-2">{program.evidences.map(evidence=><article key={evidence.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="break-all text-sm font-medium text-slate-800">{evidence.original_name}</p><p className="mt-1 text-xs text-slate-500">{evidence.description||"Tanpa keterangan"} · {evidence.uploader?.name||"Pengguna SIMUTU"} · {Math.max(1,Math.round(evidence.file_size/1024))} KB</p></div><div className="flex shrink-0 gap-2">{/\.(pdf|jpe?g|png|gif|webp)$/i.test(evidence.original_name)&&<button type="button" onClick={()=>void viewEvidence(evidence)} className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs text-blue-700"><Eye size={13}/> Lihat</button>}<button type="button" onClick={()=>void downloadEvidence(evidence)} className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs text-green-700"><Download size={13}/> Unduh</button>{canManage&&["proposed","approved","in_progress","completed"].includes(program.status)&&<button type="button" onClick={()=>void deleteEvidence(evidence)} disabled={saving} title="Hapus bukti" className="rounded-lg border border-red-200 p-1.5 text-red-700 disabled:opacity-50"><Trash2 size={13}/></button>}</div></article>)}</div>:<p className="mt-4 rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">Belum ada bukti dukung yang diunggah.</p>}
+    <p className="mt-3 text-xs text-slate-500">Format: PDF, Word, Excel, JPG, PNG. Maksimal 10 MB per file. Dokumen hanya dapat diakses melalui akun SIMUTU yang memiliki izin.</p>
    </section>
    {(program.result_description||program.effectiveness_evaluation)&&<section className="rounded-2xl border bg-white p-5 shadow-sm"><h2 className="font-semibold">Hasil dan Evaluasi</h2>{program.result_description&&<div className="mt-3"><p className="text-xs text-slate-500">Hasil pelaksanaan</p><p className="mt-1 whitespace-pre-wrap text-sm">{program.result_description}</p></div>}{program.effectiveness_evaluation&&<div className="mt-4"><p className="text-xs text-slate-500">Evaluasi efektivitas</p><p className="mt-1 whitespace-pre-wrap text-sm">{program.effectiveness_evaluation}</p><p className="mt-2 text-sm font-medium">Target {program.target_achieved?"tercapai":"belum tercapai"}</p>{program.evaluator&&<p className="mt-1 text-xs text-slate-500">Dievaluasi oleh {program.evaluator.name}</p>}</div>}</section>}
   </div>
