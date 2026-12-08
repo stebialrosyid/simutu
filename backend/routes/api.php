@@ -133,6 +133,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/quality-improvements', [QualityImprovementController::class, 'store']);
             Route::put('/quality-improvements/{program}', [QualityImprovementController::class, 'update']);
             Route::patch('/quality-improvements/{program}/status', [QualityImprovementController::class, 'changeStatus']);
+            Route::post('/quality-improvements/{program}/progress', [QualityImprovementController::class, 'addProgress']);
         });
 
         Route::middleware('permission:quality-improvement.review')->post('/quality-improvements/{program}/evaluate', [QualityImprovementController::class, 'evaluate']);
