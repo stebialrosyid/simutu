@@ -52,7 +52,7 @@ class DatabaseSeeder extends Seeder
             ],
             'Auditor' => [
                 'description' => 'Melaksanakan audit sesuai penugasan yang diberikan.',
-                'permissions' => ['dashboard.view', 'standards.view', 'audit.view', 'audit.perform'],
+                'permissions' => ['dashboard.view', 'master-data.view', 'standards.view', 'audit.view', 'audit.perform'],
             ],
             'Reviewer' => [
                 'description' => 'Meninjau hasil audit dan memverifikasi tindak lanjut.',
