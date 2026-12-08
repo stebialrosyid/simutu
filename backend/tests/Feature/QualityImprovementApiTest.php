@@ -267,7 +267,7 @@ class QualityImprovementApiTest extends TestCase
         $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'PM-REPORT-FILTER']);
         $manager = $this->userWithPermissions(['quality-improvement.view', 'quality-improvement.manage'], 'Admin SPMI');
 
-        $oldProgram = $this->actingAs($manager)->postJson('/api/v1/quality-improvements', [
+        $this->actingAs($manager)->postJson('/api/v1/quality-improvements', [
             'institution_id' => $institution->id, 'code' => 'PM-FILTER-2025',
             'title' => 'Program tahun 2025', 'problem_statement' => 'Masalah tahun 2025.',
             'improvement_plan' => 'Rencana tahun 2025.', 'source_type' => 'institutional_initiative',
