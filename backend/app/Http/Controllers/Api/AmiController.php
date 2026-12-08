@@ -67,7 +67,7 @@ class AmiController extends Controller
     {
         $data = $request->validate([
             'institution_id' => ['required', 'exists:institutions,id'],
-            'code' => ['required', 'string', 'max:40'],
+            'code' => ['required', 'string', 'max:40', Rule::unique('ami_cycles', 'code')->where('institution_id', $request->input('institution_id'))],
             'title' => ['required', 'string', 'max:200'],
             'academic_year' => ['nullable', 'string', 'max:20'],
             'period_start' => ['required', 'date'],
@@ -169,9 +169,9 @@ class AmiController extends Controller
         $data = $request->validate([
             'auditee_type' => ['required', Rule::in(['institution', 'faculty', 'study_program', 'unit'])],
             'auditee_id' => ['required_unless:auditee_type,institution', 'nullable', 'integer'],
-            'lead_auditor_id' => ['required', 'exists:users,id'],
+            'lead_auditor_id' => ['required', Rule::exists('users', 'id')->where('is_active', true)],
             'auditor_ids' => ['required', 'array', 'min:1'],
-            'auditor_ids.*' => ['integer', 'distinct', 'exists:users,id'],
+            'auditor_ids.*' => ['integer', 'distinct', Rule::exists('users', 'id')->where('is_active', true)],
             'scope_note' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -185,6 +185,17 @@ class AmiController extends Controller
         } elseif ($data['auditee_type'] === 'unit') {
             $unit = Unit::where('institution_id', $amiCycle->institution_id)->findOrFail($data['auditee_id'] ?? 0);
             $unitId = $unit->id;
+        }
+
+        $duplicate = $amiCycle->assignments()
+            ->where('auditee_type', $data['auditee_type'])
+            ->when($facultyId, fn ($q) => $q->where('faculty_id', $facultyId))
+            ->when($programId, fn ($q) => $q->where('study_program_id', $programId))
+            ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
+            ->when($data['auditee_type'] === 'institution', fn ($q) => $q->whereNull('faculty_id')->whereNull('study_program_id')->whereNull('unit_id'))
+            ->exists();
+        if ($duplicate) {
+            return response()->json(['message' => 'Auditee tersebut sudah memiliki penugasan pada periode AMI ini.'], 422);
         }
 
         if (!in_array($data['lead_auditor_id'], $data['auditor_ids'], true)) {
