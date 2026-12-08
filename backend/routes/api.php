@@ -78,6 +78,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/ami/findings', [AmiController::class, 'findings']);
             Route::get('/ami/cycles', [AmiController::class, 'index']);
             Route::get('/ami/cycles/{amiCycle}', [AmiController::class, 'showCycle']);
+            Route::get('/ami/cycles/{amiCycle}/report', [AmiController::class, 'report']);
             Route::get('/ami/assignments/{amiAssignment}', [AmiController::class, 'showAssignment']);
             Route::get('/ami/evidences/{amiEvidence}/download', [AmiController::class, 'downloadEvidence']);
         });
