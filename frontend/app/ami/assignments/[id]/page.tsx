@@ -21,7 +21,7 @@ const field="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-
 function isPreviewableEvidence(evidence: Evidence) {
  const mimeType=(evidence.mime_type||"").toLowerCase();
  if(["application/pdf","image/jpeg","image/png","image/gif","image/webp"].includes(mimeType))return true;
- return /\\.(pdf|jpe?g|png|gif|webp)$/i.test(evidence.original_name);
+ return /\.(pdf|jpe?g|png|gif|webp)$/i.test(evidence.original_name);
 }
 
 function EvidenceActions({evidence,path}:{evidence:Evidence;path:string}) {
