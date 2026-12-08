@@ -3,14 +3,14 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Plus, Printer, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 
 type Person={id:number;name:string;email?:string};
 type Participant={id:number;name:string;position:string|null;attendance:string;user?:Person|null};
 type Finding={id:number;finding_code:string;title:string;status:string};
-type Action={id:number;title:string;decision:string;description:string|null;status:string;due_date:string|null;progress_notes:string|null;responsible?:Person|null;ami_finding?:Finding|null};
-type Meeting={id:number;code:string;title:string;academic_year:string|null;meeting_date:string;location:string|null;status:string;agenda:string|null;minutes:string|null;conclusion:string|null;institution?:{id:number;name:string};creator?:Person;approver?:Person;participants:Participant[];actions:Action[]};
+type Action={id:number;title:string;decision:string;description:string|null;status:string;due_date:string|null;progress_notes:string|null;verified_at:string|null;verifier?:Person|null;responsible?:Person|null;ami_finding?:Finding|null};
+type Meeting={id:number;code:string;title:string;academic_year:string|null;meeting_date:string;location:string|null;status:string;agenda:string|null;minutes:string|null;conclusion:string|null;approved_at:string|null;institution?:{id:number;name:string};creator?:Person;approver?:Person;participants:Participant[];actions:Action[]};
 type Options={users:Person[];findings:{id:number;finding_code:string;title:string;status:string;institution_id:number;scope:string;cycle_code:string}[]};
 type Me={user:{roles:Array<{name:string;permissions:Array<{name:string}>}>}};
 const statusLabel:Record<string,string>={draft:"Draft",scheduled:"Terjadwal",held:"Telah Dilaksanakan",approved:"Disahkan",closed:"Ditutup",planned:"Direncanakan",in_progress:"Dalam Proses",completed:"Selesai",verified:"Terverifikasi",cancelled:"Dibatalkan"};
@@ -59,6 +59,8 @@ export default function RtmDetailPage(){
   try{await api(`/rtm/meetings/${params.id}/actions/${action.id}`,{method:"PUT",body:JSON.stringify({status})});setNotice("Status tindak lanjut diperbarui.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Status tindak lanjut gagal diperbarui.");}
  }
+ function printReport(){window.print();}
+
  async function verifyAction(action:Action){
   setError("");setNotice("");
   try{await api(`/rtm/meetings/${params.id}/actions/${action.id}/verify`,{method:"POST"});setNotice("Tindak lanjut berhasil diverifikasi.");await load();}
@@ -68,13 +70,15 @@ export default function RtmDetailPage(){
  if(loading)return <main className="p-8 text-sm text-slate-500">Memuat rapat RTM...</main>;
  if(!meeting)return <main className="p-8"><p className="text-red-700">{error||"Rapat tidak ditemukan."}</p><Link href="/rtm" className="text-blue-700 underline">Kembali</Link></main>;
 
- return <main className="min-h-screen bg-slate-50">
-  <header className="border-b bg-white px-5 py-4"><div className="mx-auto max-w-6xl"><Link href="/rtm" className="inline-flex items-center gap-2 text-sm text-blue-700"><ArrowLeft size={16}/> Kembali ke daftar RTM</Link><p className="mt-3 text-xs font-semibold text-blue-700">{meeting.code} · {meeting.academic_year||"Tahun akademik"}</p><h1 className="mt-1 text-xl font-bold">{meeting.title}</h1><p className="mt-1 text-sm text-slate-500">{meeting.institution?.name} · {date(meeting.meeting_date)} {meeting.location?"· "+meeting.location:""}</p></div></header>
+ return <main className="rtm-print-document min-h-screen bg-slate-50">
+  <div className="rtm-print-cover"><p className="rtm-print-institution">{meeting.institution?.name||"Institusi"}</p><p className="rtm-print-subtitle">DOKUMEN HASIL RAPAT TINJAUAN MANAJEMEN</p><h1>{meeting.title}</h1><p>{meeting.code} · Tahun Akademik {meeting.academic_year||"—"}</p></div>
+  <header className="rtm-screen-header border-b bg-white px-5 py-4"><div className="mx-auto max-w-6xl"><Link href="/rtm" className="inline-flex items-center gap-2 text-sm text-blue-700"><ArrowLeft size={16}/> Kembali ke daftar RTM</Link><p className="mt-3 text-xs font-semibold text-blue-700">{meeting.code} · {meeting.academic_year||"Tahun akademik"}</p><h1 className="mt-1 text-xl font-bold">{meeting.title}</h1><p className="mt-1 text-sm text-slate-500">{meeting.institution?.name} · {date(meeting.meeting_date)} {meeting.location?"· "+meeting.location:""}</p></div></header>
   <div className="mx-auto max-w-6xl space-y-6 p-5 md:p-8">
    {error&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
    {notice&&<div role="status" className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-700">{notice}</div>}
-   <section className="rounded-2xl border bg-white p-5">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-slate-500">Status rapat</p><span className="mt-1 inline-block rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold">{statusLabel[meeting.status]||meeting.status}</span></div><div className="flex flex-wrap gap-2">
+   <section className="rtm-print-section rounded-2xl border bg-white p-5">
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-slate-500">Status rapat</p><span className="mt-1 inline-block rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold">{statusLabel[meeting.status]||meeting.status}</span></div><div className="flex flex-wrap gap-2 rtm-print-hide">
+     <button onClick={printReport} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><Printer size={16}/> Cetak Dokumen RTM</button>
      {canManage&&meeting.status==="draft"&&<button disabled={saving} onClick={()=>void changeStatus("scheduled")} className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Jadwalkan Rapat</button>}
      {canManage&&meeting.status==="scheduled"&&<button disabled={saving} onClick={()=>void changeStatus("held")} className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Tandai Telah Dilaksanakan</button>}
      {canReview&&meeting.status==="held"&&<button disabled={saving} onClick={()=>void changeStatus("approved")} className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Sahkan Hasil RTM</button>}
@@ -90,7 +94,7 @@ export default function RtmDetailPage(){
    <section className="rounded-2xl border bg-white p-5"><h2 className="font-semibold">Peserta Rapat</h2><p className="mt-1 text-xs text-slate-500">{meeting.participants.length} peserta tercatat</p>
     {meeting.participants.length?<div className="mt-3 divide-y">{meeting.participants.map(p=><div key={p.id} className="flex items-center justify-between py-3 text-sm"><div><p className="font-medium">{p.name}</p>{p.position&&<p className="text-xs text-slate-500">{p.position}</p>}</div><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{statusLabel[p.attendance]||p.attendance}</span></div>)}</div>:<p className="mt-3 text-sm text-slate-500">Belum ada peserta.</p>}
    </section>
-   <section className="overflow-hidden rounded-2xl border bg-white">
+   <section className="rtm-print-section overflow-hidden rounded-2xl border bg-white">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5"><div><h2 className="font-semibold">Keputusan dan Rencana Tindak Lanjut</h2><p className="mt-1 text-xs text-slate-500">{meeting.actions.length} keputusan tercatat</p></div>{canManage&&["draft","scheduled","held"].includes(meeting.status)&&<button onClick={()=>setShowAction(v=>!v)} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white"><Plus size={16}/> Tambah Keputusan</button>}</div>
     {showAction&&options&&<form onSubmit={addAction} className="grid gap-4 border-b bg-slate-50 p-5 md:grid-cols-2"><h3 className="font-semibold md:col-span-2">Formulir Keputusan RTM</h3>
      <label className="text-sm font-medium md:col-span-2">Terkait temuan AMI (opsional)<select value={actionForm.ami_finding_id} onChange={e=>setActionForm({...actionForm,ami_finding_id:e.target.value})} className="mt-1 w-full rounded-lg border p-2.5"><option value="">Tidak terkait temuan tertentu</option>{options.findings.filter(f=>f.institution_id===meeting.institution?.id).map(f=><option key={f.id} value={f.id}>{f.finding_code} · {f.title} ({f.scope})</option>)}</select></label>
@@ -102,10 +106,14 @@ export default function RtmDetailPage(){
      <div className="flex justify-end gap-2 md:col-span-2"><button type="button" onClick={()=>setShowAction(false)} className="rounded-lg border px-4 py-2 text-sm">Batal</button><button disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">{saving?"Menyimpan...":"Simpan Keputusan"}</button></div>
     </form>}
     {meeting.actions.length?<div className="divide-y">{meeting.actions.map(a=><article key={a.id} className="p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{a.title}</h3>{a.ami_finding&&<p className="mt-1 text-xs text-blue-700">Temuan AMI: {a.ami_finding.finding_code} · {a.ami_finding.title}</p>}</div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium">{statusLabel[a.status]||a.status}</span></div><p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{a.decision}</p>{a.description&&<p className="mt-2 whitespace-pre-wrap text-sm text-slate-500">{a.description}</p>}<div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500"><span>Penanggung jawab: {a.responsible?.name||"Belum ditentukan"}</span><span>Target: {date(a.due_date)}</span></div>
-     {canManage&&["planned","in_progress"].includes(a.status)&&<div className="mt-3 flex flex-wrap gap-2">{a.status==="planned"&&<button onClick={()=>void updateAction(a,"in_progress")} className="rounded-lg border px-3 py-1.5 text-xs">Mulai Tindak Lanjut</button>}<button onClick={()=>void updateAction(a,"completed")} className="rounded-lg border px-3 py-1.5 text-xs">Tandai Selesai</button></div>}
-     {canReview&&a.status==="completed"&&<button onClick={()=>void verifyAction(a)} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white"><CheckCircle2 size={14}/> Verifikasi</button>}
+     {a.progress_notes&&<p className="mt-2 whitespace-pre-wrap text-sm text-slate-500">Catatan perkembangan: {a.progress_notes}</p>}
+     {a.status==="verified"&&<p className="mt-3 text-xs text-slate-600">Diverifikasi oleh {a.verifier?.name||"Petugas berwenang"}{a.verified_at?" · "+new Intl.DateTimeFormat("id-ID",{dateStyle:"long",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(a.verified_at)):""}</p>}
+     {canManage&&["planned","in_progress"].includes(a.status)&&<div className="rtm-print-hide mt-3 flex flex-wrap gap-2">{a.status==="planned"&&<button onClick={()=>void updateAction(a,"in_progress")} className="rounded-lg border px-3 py-1.5 text-xs">Mulai Tindak Lanjut</button>}<button onClick={()=>void updateAction(a,"completed")} className="rounded-lg border px-3 py-1.5 text-xs">Tandai Selesai</button></div>}
+     {canReview&&a.status==="completed"&&<button className="rtm-print-hide mt-3 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white" onClick={()=>void verifyAction(a)}><CheckCircle2 size={14}/> Verifikasi</button>}
     </article>)}</div>:<p className="p-8 text-center text-sm text-slate-500">Belum ada keputusan atau tindak lanjut yang dicatat.</p>}
    </section>
+   <section className="rtm-print-signatures rounded-2xl border bg-white p-5"><h2 className="font-semibold">Pengesahan Hasil RTM</h2><p className="mt-2 text-sm text-slate-600">{meeting.approver?"Hasil Rapat Tinjauan Manajemen ini telah disahkan dan dicatat dalam SIMUTU STEBIA.":"Rapat ini belum memperoleh pengesahan pimpinan."}</p><div className="mt-8 grid gap-10 sm:grid-cols-2"><div><p className="text-sm">Tanggal pengesahan: {meeting.approved_at?new Intl.DateTimeFormat("id-ID",{dateStyle:"long",timeZone:"Asia/Jakarta"}).format(new Date(meeting.approved_at)):"Belum disahkan"}</p><div className="mt-16 border-t pt-2"><p className="font-semibold">{meeting.approver?.name||"Belum disahkan"}</p><p className="text-xs text-slate-500">Pengesah Hasil RTM</p></div></div><div><p className="text-sm">Dibuat oleh</p><div className="mt-16 border-t pt-2"><p className="font-semibold">{meeting.creator?.name||"Administrator SIMUTU"}</p><p className="text-xs text-slate-500">Pencatat Rapat</p></div></div></div></section>
+   <p className="rtm-print-footer">SIMUTU STEBIA · {meeting.code} · Dokumen dicetak dari sistem</p>
   </div>
  </main>;
 }
