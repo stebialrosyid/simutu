@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\AmiFinding;
+use App\Models\QualityImprovementProgram;
+use App\Models\RtmAction;
+use App\Models\SelfEvaluation;
+use App\Models\StandardIndicator;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class QualityImprovementController extends Controller
+{
+    public function options()
+    {
+        return response()->json([
+            'institutions' => DB::table('institutions')->select('id', 'name')->orderBy('name')->get(),
+            'users' => DB::table('users')->where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
+            'standards' => DB::table('standards')->whereIn('status', ['active', 'draft'])->select('id', 'code', 'title')->orderBy('code')->get(),
+            'findings' => AmiFinding::with('assignment.cycle:id,code,institution_id')
+                ->whereIn('status', ['open', 'in_progress', 'submitted', 'rejected'])
+                ->latest()->get()->map(fn ($item) => [
+                    'id' => $item->id, 'type' => 'ami_finding', 'code' => $item->finding_code,
+                    'title' => $item->title, 'institution_id' => $item->assignment?->cycle?->institution_id,
+                ]),
+            'rtm_actions' => RtmAction::with('meeting:id,code,institution_id')
+                ->whereNotIn('status', ['cancelled'])->latest()->get()->map(fn ($item) => [
+                    'id' => $item->id, 'type' => 'rtm_action', 'code' => $item->meeting?->code,
+                    'title' => $item->title, 'institution_id' => $item->meeting?->institution_id,
+                ]),
+            'self_evaluations' => SelfEvaluation::query()->select('id', 'title', 'institution_id')
+                ->latest()->get()->map(fn ($item) => [
+                    'id' => $item->id, 'type' => 'self_evaluation', 'code' => 'ED-' . $item->id,
+                    'title' => $item->title, 'institution_id' => $item->institution_id,
+                ]),
+        ]);
+    }
+
+    public function index(Request $request)
+    {
+        return QualityImprovementProgram::with([
+            'institution:id,name', 'responsible:id,name', 'standard:id,code,title',
+            'indicator:id,code,statement',
+        ])
+            ->when($request->filled('institution_id'), fn ($q) => $q->where('institution_id', $request->integer('institution_id')))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
+            ->when($request->filled('search'), fn ($q) => $q->where(fn ($sub) => $sub
+                ->where('code', 'like', '%' . $request->string('search')->toString() . '%')
+                ->orWhere('title', 'like', '%' . $request->string('search')->toString() . '%')))
+            ->orderByDesc('created_at')
+            ->paginate(min(max($request->integer('per_page', 20), 1), 100));
+    }
+
+    public function show(QualityImprovementProgram $program)
+    {
+        return response()->json(['data' => $program->load([
+            'institution:id,name', 'responsible:id,name', 'standard:id,code,title',
+            'indicator:id,code,statement', 'creator:id,name', 'evaluator:id,name',
+        ])]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validatedData($request);
+        $this->validateSource($data);
+        $this->validateIndicator($data);
+
+        $program = QualityImprovementProgram::create($data + [
+            'status' => 'proposed',
+            'created_by' => $request->user()->id,
+        ]);
+
+        return response()->json(['data' => $program->fresh()->load(['institution:id,name', 'responsible:id,name'])], 201);
+    }
+
+    public function update(Request $request, QualityImprovementProgram $program)
+    {
+        abort_unless(in_array($program->status, ['proposed', 'approved', 'in_progress'], true), 422, 'Program yang sudah selesai dievaluasi atau dibatalkan tidak dapat diubah.');
+        $data = $this->validatedData($request, true, $program->id);
+        $this->validateSource($data);
+        $this->validateIndicator($data);
+        $program->update($data);
+
+        return response()->json(['data' => $program->fresh()->load(['institution:id,name', 'responsible:id,name', 'standard:id,code,title'])]);
+    }
+
+    public function changeStatus(Request $request, QualityImprovementProgram $program)
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['approved', 'in_progress', 'completed', 'cancelled'])],
+            'progress_notes' => ['nullable', 'string'],
+            'result_description' => ['nullable', 'string'],
+            'effectiveness_evaluation' => ['nullable', 'string'],
+            'target_achieved' => ['nullable', 'boolean'],
+        ]);
+
+        $allowed = [
+            'proposed' => ['approved', 'cancelled'],
+            'approved' => ['in_progress', 'cancelled'],
+            'in_progress' => ['completed', 'cancelled'],
+            'completed' => [],
+            'evaluated' => [],
+            'cancelled' => [],
+        ];
+        abort_unless(in_array($data['status'], $allowed[$program->status] ?? [], true), 422, 'Perubahan status tidak sesuai urutan proses.');
+
+        if ($data['status'] === 'completed') {
+            $request->validate([
+                'result_description' => ['required', 'string'],
+                'progress_notes' => ['nullable', 'string'],
+            ]);
+        }
+
+        $program->update($data);
+
+        return response()->json(['data' => $program->fresh()]);
+    }
+
+    public function evaluate(Request $request, QualityImprovementProgram $program)
+    {
+        abort_unless($program->status === 'completed', 422, 'Program harus berstatus selesai sebelum dievaluasi.');
+        $data = $request->validate([
+            'effectiveness_evaluation' => ['required', 'string'],
+            'target_achieved' => ['required', 'boolean'],
+        ]);
+        $program->update($data + [
+            'status' => 'evaluated',
+            'evaluated_by' => $request->user()->id,
+            'evaluated_at' => now(),
+        ]);
+
+        return response()->json(['data' => $program->fresh()->load('evaluator:id,name')]);
+    }
+
+    private function validatedData(Request $request, bool $partial = false, ?int $ignoreId = null): array
+    {
+        $required = $partial ? 'sometimes' : 'required';
+        return $request->validate([
+            'institution_id' => [$required, 'integer', 'exists:institutions,id'],
+            'code' => [$required, 'string', 'max:50', Rule::unique('quality_improvement_programs')->where('institution_id', $request->input('institution_id'))->ignore($ignoreId)],
+            'title' => [$required, 'string', 'max:200'],
+            'problem_statement' => [$required, 'string'],
+            'improvement_plan' => [$required, 'string'],
+            'source_type' => [$required, Rule::in(['self_evaluation', 'ami_finding', 'rtm_action', 'institutional_initiative'])],
+            'source_id' => ['nullable', 'integer', 'min:1'],
+            'source_label' => ['nullable', 'string', 'max:200'],
+            'standard_id' => ['nullable', 'integer', 'exists:standards,id'],
+            'standard_indicator_id' => ['nullable', 'integer', 'exists:standard_indicators,id'],
+            'baseline' => ['nullable', 'string'],
+            'target' => ['nullable', 'string'],
+            'success_indicator' => ['nullable', 'string'],
+            'responsible_user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'start_date' => ['nullable', 'date'],
+            'due_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ]);
+    }
+
+    private function validateSource(array $data): void
+    {
+        if (empty($data['source_id'])) {
+            abort_if(($data['source_type'] ?? null) !== 'institutional_initiative', 422, 'Sumber evaluasi, AMI, atau RTM wajib dipilih.');
+            return;
+        }
+
+        $source = match ($data['source_type']) {
+            'ami_finding' => AmiFinding::with('assignment.cycle')->find($data['source_id']),
+            'rtm_action' => RtmAction::with('meeting')->find($data['source_id']),
+            'self_evaluation' => SelfEvaluation::find($data['source_id']),
+            default => null,
+        };
+        abort_if(!$source, 422, 'Sumber peningkatan mutu tidak ditemukan.');
+        $sourceInstitutionId = match ($data['source_type']) {
+            'ami_finding' => $source->assignment?->cycle?->institution_id,
+            'rtm_action' => $source->meeting?->institution_id,
+            'self_evaluation' => $source->institution_id,
+            default => null,
+        };
+        abort_unless((int) $sourceInstitutionId === (int) ($data['institution_id'] ?? $sourceInstitutionId), 422, 'Sumber peningkatan harus berasal dari institusi yang sama.');
+    }
+
+    private function validateIndicator(array $data): void
+    {
+        if (empty($data['standard_indicator_id'])) return;
+        $indicator = StandardIndicator::with('standard')->findOrFail($data['standard_indicator_id']);
+        abort_unless(empty($data['standard_id']) || (int) $indicator->standard_id === (int) $data['standard_id'], 422, 'Indikator harus berasal dari standar yang dipilih.');
+        if (!empty($data['institution_id'])) {
+            abort_unless((int) $indicator->standard?->institution_id === (int) $data['institution_id'], 422, 'Standar indikator harus berasal dari institusi yang dipilih.');
+        }
+    }
+}

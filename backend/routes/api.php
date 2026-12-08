@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\SelfEvaluationController;
 use App\Http\Controllers\Api\AmiController;
 use App\Http\Controllers\Api\RtmController;
+use App\Http\Controllers\Api\QualityImprovementController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\AppearanceController;
 
@@ -121,6 +122,20 @@ Route::prefix('v1')->group(function () {
             Route::post('/ami/assignments/{amiAssignment}/review', [AmiController::class, 'reviewAssignment']);
             Route::post('/ami/findings/{amiFinding}/verify', [AmiController::class, 'verifyFinding']);
         });
+
+        Route::middleware('permission:quality-improvement.view')->group(function () {
+            Route::get('/quality-improvements/options', [QualityImprovementController::class, 'options']);
+            Route::get('/quality-improvements', [QualityImprovementController::class, 'index']);
+            Route::get('/quality-improvements/{program}', [QualityImprovementController::class, 'show']);
+        });
+
+        Route::middleware('permission:quality-improvement.manage')->group(function () {
+            Route::post('/quality-improvements', [QualityImprovementController::class, 'store']);
+            Route::put('/quality-improvements/{program}', [QualityImprovementController::class, 'update']);
+            Route::patch('/quality-improvements/{program}/status', [QualityImprovementController::class, 'changeStatus']);
+        });
+
+        Route::middleware('permission:quality-improvement.review')->post('/quality-improvements/{program}/evaluate', [QualityImprovementController::class, 'evaluate']);
 
         Route::middleware('permission:rtm.view')->group(function () {
             Route::get('/rtm/options', [RtmController::class, 'options']);

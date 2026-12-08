@@ -33,7 +33,7 @@ class DatabaseSeeder extends Seeder
             'audit.review' => 'Meninjau hasil audit dan memverifikasi tindak lanjut',
             'rtm.view' => 'Melihat Rapat Tinjauan Manajemen',
             'rtm.manage' => 'Mengelola rapat dan keputusan RTM',
-            'rtm.review' => 'Mengesahkan rapat dan memverifikasi tindak lanjut RTM',
+            'rtm.review' => 'Mengesahkan rapat dan memverifikasi tindak lanjut RTM',\n            'quality-improvement.view' => 'Melihat program peningkatan mutu',\n            'quality-improvement.manage' => 'Mengelola program dan pelaksanaan peningkatan mutu',\n            'quality-improvement.review' => 'Mengevaluasi efektivitas peningkatan mutu',
             'users.view' => 'Melihat akun dan peran pengguna',
             'users.manage' => 'Mengelola akun dan peran pengguna',
             'reports.view' => 'Melihat laporan',
@@ -51,19 +51,19 @@ class DatabaseSeeder extends Seeder
             ],
             'Admin SPMI' => [
                 'description' => 'Mengelola kegiatan penjaminan mutu dan administrasi AMI.',
-                'permissions' => ['dashboard.view', 'master-data.view', 'standards.view', 'self-evaluation.view', 'self-evaluation.manage', 'self-evaluation.review', 'audit.view', 'audit.manage', 'reports.view', 'rtm.view', 'rtm.manage', 'rtm.review'],
+                'permissions' => ['dashboard.view', 'master-data.view', 'standards.view', 'self-evaluation.view', 'self-evaluation.manage', 'self-evaluation.review', 'audit.view', 'audit.manage', 'reports.view', 'rtm.view', 'rtm.manage', 'rtm.review', 'quality-improvement.view', 'quality-improvement.manage', 'quality-improvement.review'],
             ],
             'Auditor' => [
                 'description' => 'Melaksanakan audit sesuai penugasan yang diberikan.',
-                'permissions' => ['dashboard.view', 'master-data.view', 'standards.view', 'audit.view', 'audit.perform'],
+                'permissions' => ['dashboard.view', 'master-data.view', 'standards.view', 'audit.view', 'audit.perform', 'quality-improvement.view'],
             ],
             'Reviewer' => [
                 'description' => 'Meninjau hasil audit dan memverifikasi tindak lanjut.',
-                'permissions' => ['dashboard.view', 'self-evaluation.view', 'self-evaluation.review', 'audit.view', 'audit.review', 'reports.view', 'rtm.view', 'rtm.review'],
+                'permissions' => ['dashboard.view', 'self-evaluation.view', 'self-evaluation.review', 'audit.view', 'audit.review', 'reports.view', 'rtm.view', 'rtm.review', 'quality-improvement.view', 'quality-improvement.review'],
             ],
             'Auditee' => [
                 'description' => 'Menindaklanjuti temuan audit sesuai ruang lingkup unitnya.',
-                'permissions' => ['dashboard.view', 'standards.view', 'self-evaluation.view', 'self-evaluation.manage', 'audit.view', 'audit.followup'],
+                'permissions' => ['dashboard.view', 'standards.view', 'self-evaluation.view', 'self-evaluation.manage', 'audit.view', 'audit.followup', 'quality-improvement.view'],
             ],
         ];
 
