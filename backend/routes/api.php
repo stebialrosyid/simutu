@@ -69,6 +69,7 @@ Route::prefix('v1')->group(function () {
         });
 
         Route::middleware('permission:self-evaluation.view')->group(function () {
+            Route::get('/self-evaluations/options', [SelfEvaluationController::class, 'options']);
             Route::get('/self-evaluations', [SelfEvaluationController::class, 'index']);
             Route::get('/self-evaluations/{selfEvaluation}', [SelfEvaluationController::class, 'show']);
             Route::get('/self-evaluations/{selfEvaluation}/evidences/{evidence}/download', [SelfEvaluationController::class, 'downloadEvidence']);
