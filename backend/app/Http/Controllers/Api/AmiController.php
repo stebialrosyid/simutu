@@ -182,7 +182,7 @@ class AmiController extends Controller
         return response()->json(['message' => 'Periode AMI berhasil dibuat.', 'data' => $cycle], 201);
     }
 
-    public function report(AmiCycle $amiCycle, Request $request)
+    public function report(Request $request, AmiCycle $amiCycle)
     {
         if (!$this->isReviewer($request->user())) abort(403, 'Laporan siklus hanya dapat diakses Admin SPMI dan Reviewer.');
         $amiCycle->load([
@@ -227,7 +227,7 @@ class AmiController extends Controller
         ]);
     }
 
-    public function showCycle(AmiCycle $amiCycle, Request $request)
+    public function showCycle(Request $request, AmiCycle $amiCycle)
     {
         $this->assertCycleView($request->user(), $amiCycle);
         $amiCycle->load([
@@ -368,7 +368,7 @@ class AmiController extends Controller
         ], 201);
     }
 
-    public function showAssignment(AmiAssignment $amiAssignment, Request $request)
+    public function showAssignment(Request $request, AmiAssignment $amiAssignment)
     {
         $this->assertAssignmentView($request->user(), $amiAssignment);
         $amiAssignment->load([
