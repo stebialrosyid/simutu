@@ -142,6 +142,7 @@ a { transition: color .16s ease; }
 .simutu-login-sub { margin-top:7px; color:#8290a3; font-size:13px; }
 .simutu-login-label { display:block; margin-bottom:7px; color:#40536e; font-size:12px; font-weight:700; }
 .simutu-login-input { width:100%; padding:12px 14px; border:1px solid #dce5ef; border-radius:11px; }
+.simutu-login-input.pl-10 { padding-left:40px; }
 .simutu-login-button { width:100%; margin-top:5px; padding:13px; border:0; border-radius:11px; color:#fff; background:linear-gradient(100deg,#245fc5,#167f9b); font-size:13px; font-weight:800; box-shadow:0 9px 20px rgba(35,103,175,.2); cursor:pointer; }
 .simutu-login-button:hover { box-shadow:0 12px 24px rgba(35,103,175,.28); filter:brightness(1.04); }
 .simutu-login-foot { margin-top:22px; color:#9aa6b5; font-size:10px; line-height:1.6; }
