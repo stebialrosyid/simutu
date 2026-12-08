@@ -59,10 +59,30 @@ class QualityImprovementController extends Controller
 
     public function report(Request $request)
     {
+        $filters = $request->validate([
+            'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
+            'status' => ['nullable', Rule::in(['proposed', 'approved', 'in_progress', 'completed', 'evaluated', 'cancelled'])],
+        ]);
+
+        $allPrograms = QualityImprovementProgram::query()->get(['start_date', 'created_at']);
+        $availableYears = $allPrograms->map(function ($program) {
+            $date = $program->start_date ?: $program->created_at;
+            return (int) substr((string) $date, 0, 4);
+        })->filter()->unique()->sortDesc()->values();
+
         $programs = QualityImprovementProgram::query()
             ->with(['institution:id,name', 'responsible:id,name', 'progressUpdates'])
             ->withCount('evidences')
             ->when($request->filled('institution_id'), fn ($query) => $query->where('institution_id', $request->integer('institution_id')))
+            ->when(isset($filters['year']), function ($query) use ($filters) {
+                $query->where(function ($dateQuery) use ($filters) {
+                    $dateQuery->whereYear('start_date', $filters['year'])
+                        ->orWhere(function ($fallbackQuery) use ($filters) {
+                            $fallbackQuery->whereNull('start_date')->whereYear('created_at', $filters['year']);
+                        });
+                });
+            })
+            ->when(isset($filters['status']), fn ($query) => $query->where('status', $filters['status']))
             ->orderByDesc('created_at')->get();
 
         $today = now()->toDateString();
@@ -74,7 +94,9 @@ class QualityImprovementController extends Controller
             return [
                 'id' => $program->id, 'code' => $program->code, 'title' => $program->title,
                 'institution' => $program->institution?->name, 'responsible' => $program->responsible?->name,
-                'status' => $program->status, 'due_date' => $program->due_date?->toDateString(),
+                'status' => $program->status, 'start_date' => $program->start_date?->toDateString(),
+                'program_year' => (int) substr((string) ($program->start_date ?: $program->created_at), 0, 4),
+                'due_date' => $program->due_date?->toDateString(),
                 'progress_percent' => (int) $progressPercent,
                 'latest_progress_date' => $latestProgress?->progress_date?->toDateString(),
                 'evidence_count' => (int) $program->evidences_count,
@@ -94,7 +116,7 @@ class QualityImprovementController extends Controller
             'target_not_achieved' => $programs->where('status', 'evaluated')->where('target_achieved', false)->count(),
             'evidence_total' => (int) $programs->sum('evidences_count'),
         ];
-        return response()->json(['summary' => $summary, 'programs' => $rows->values()]);
+        return response()->json(['summary' => $summary, 'programs' => $rows->values(), 'available_years' => $availableYears]);
     }
 
     public function show(QualityImprovementProgram $program)
