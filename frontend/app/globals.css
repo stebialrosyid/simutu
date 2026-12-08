@@ -942,3 +942,34 @@ html[data-simutu-theme="apex"] .simutu-loading-mark { background:#2d7882; }
   .simutu-login-form-heading h2 { font-size:27px; }
   .simutu-login-copyright { margin-top:34px;flex-direction:column; }
 }
+
+
+/* Printable RTM report */
+.rtm-print-cover,.rtm-print-footer { display:none; }
+@media print {
+ @page { size:A4; margin:16mm 14mm; }
+ body:has(.rtm-print-document) { background:#fff !important; color:#111827 !important; }
+ body:has(.rtm-print-document) .simutu-sidebar,
+ body:has(.rtm-print-document) .simutu-topbar,
+ body:has(.rtm-print-document) .rtm-print-hide { display:none !important; }
+ body:has(.rtm-print-document) .simutu-app,
+ body:has(.rtm-print-document) .simutu-main,
+ body:has(.rtm-print-document) .simutu-module-content { display:block !important; width:100% !important; min-height:0 !important; margin:0 !important; padding:0 !important; background:#fff !important; box-shadow:none !important; }
+ .rtm-print-document { min-height:0 !important; padding:0 !important; background:#fff !important; color:#111827 !important; }
+ .rtm-screen-header { display:none !important; }
+ .rtm-print-cover { display:block !important; margin:0 0 22px !important; padding:0 0 14px !important; border-bottom:3px double #334155 !important; text-align:center; }
+ .rtm-print-institution { margin:0 0 8px !important; font-size:15pt !important; font-weight:800 !important; line-height:1.35 !important; text-transform:uppercase; }
+ .rtm-print-subtitle { margin:0 0 10px !important; font-size:9pt !important; font-weight:700 !important; letter-spacing:.08em; }
+ .rtm-print-cover h1 { margin:0 0 6px !important; font-size:16pt !important; font-weight:800 !important; }
+ .rtm-print-cover > p:last-child { margin:0 !important; font-size:9pt !important; }
+ .rtm-print-document > div:not(.rtm-print-cover) { max-width:none !important; padding:0 !important; }
+ .rtm-print-document section { break-inside:avoid; border:1px solid #cbd5e1 !important; border-radius:5px !important; margin:0 0 12px !important; padding:12px !important; box-shadow:none !important; background:#fff !important; }
+ .rtm-print-document h2 { font-size:11pt !important; color:#111827 !important; }
+ .rtm-print-document h3 { font-size:10pt !important; color:#111827 !important; }
+ .rtm-print-document p,.rtm-print-document span { color:#1f2937 !important; font-size:9pt !important; }
+ .rtm-print-document .rtm-print-section article { break-inside:avoid; padding:12px 0 !important; }
+ .rtm-print-document .rtm-print-section .rounded-full { border:1px solid #cbd5e1 !important; background:#fff !important; }
+ .rtm-print-signatures { break-inside:avoid; }
+ .rtm-print-footer { display:block !important; margin-top:18px !important; text-align:center; color:#64748b !important; font-size:8pt !important; }
+ a { color:#111827 !important; text-decoration:none !important; }
+}
