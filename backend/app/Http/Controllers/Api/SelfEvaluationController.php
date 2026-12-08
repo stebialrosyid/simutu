@@ -197,6 +197,7 @@ class SelfEvaluationController extends Controller
     public function review(Request $request, SelfEvaluation $selfEvaluation)
     {
         abort_unless($selfEvaluation->status === 'submitted', 422, 'Hanya evaluasi yang diajukan yang dapat ditinjau.');
+        abort_if((int) $selfEvaluation->created_by === (int) $request->user()->id, 403, 'Pembuat evaluasi diri tidak boleh meninjau evaluasinya sendiri.');
 
         $data = $request->validate([
             'decision' => ['required', Rule::in(['verified', 'returned'])],
