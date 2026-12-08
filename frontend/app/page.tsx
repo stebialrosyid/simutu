@@ -89,9 +89,7 @@ export default function Home() {
         <nav className="simutu-nav">
           {menu.filter(([label]) => !menuPermissions[label] || permissions.includes(menuPermissions[label])).map(([label, Icon, href]) => {
             const active = label === "Dashboard";
-            return href
-              ? <a key={label} href={href} onClick={() => setMobileMenu(false)} className={active ? "simutu-nav-active" : ""}><Icon size={17} />{label}</a>
-              : <div key={label} className="simutu-nav-static" style={{ opacity: .62, cursor: "default" }}><Icon size={17} />{label}</div>;
+            return <a key={label} href={href} onClick={() => setMobileMenu(false)} className={active ? "simutu-nav-active" : ""}><Icon size={17} />{label}</a>;
           })}
         </nav>
         <div className="simutu-sidebar-foot">
