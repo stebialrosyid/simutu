@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Plus, RefreshCw, TrendingUp } from "lucide-react";
+import { ArrowLeft, FileBarChart, Plus, RefreshCw, TrendingUp } from "lucide-react";
 import { api } from "@/lib/api";
 
 type Institution={id:number;name:string};
@@ -74,7 +74,7 @@ export default function QualityImprovementsPage(){
  }
 
  return <main className="min-h-full bg-slate-50">
-  <header className="border-b bg-white px-5 py-4"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3"><div className="flex items-center gap-3"><Link href="/" className="rounded-lg border p-2 text-slate-600"><ArrowLeft size={18}/></Link><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">SIMUTU STEBIA</p><h1 className="text-xl font-bold">Peningkatan Mutu</h1></div></div><button onClick={()=>setShowForm(v=>!v)} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white"><Plus size={17}/> Program Baru</button></div></header>
+  <header className="border-b bg-white px-5 py-4"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3"><div className="flex items-center gap-3"><Link href="/" className="rounded-lg border p-2 text-slate-600"><ArrowLeft size={18}/></Link><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">SIMUTU STEBIA</p><h1 className="text-xl font-bold">Peningkatan Mutu</h1></div></div><div className="flex flex-wrap gap-2"><Link href="/quality-improvements/report" className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2.5 text-sm font-semibold text-blue-700"><FileBarChart size={17}/> Laporan & Rekap</Link><button onClick={()=>setShowForm(v=>!v)} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white"><Plus size={17}/> Program Baru</button></div></div></header>
   <div className="mx-auto max-w-6xl p-5 md:p-8">
    <p className="mb-6 text-sm text-slate-600">Kelola program peningkatan berdasarkan hasil Evaluasi Diri, temuan AMI, keputusan RTM, atau inisiatif institusi. Pantau pelaksanaan dan evaluasi efektivitasnya.</p>
    {error&&<div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
