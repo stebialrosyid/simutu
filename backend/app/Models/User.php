@@ -26,7 +26,8 @@ class User extends Authenticatable
 
     public function hasPermission(string $permission): bool
     {
-        return $this->roles()->whereHas('permissions', fn ($q) => $q->where('name', $permission))->exists();
+        return $this->hasRole('Super Admin')
+            || $this->roles()->whereHas('permissions', fn ($q) => $q->where('name', $permission))->exists();
     }
 
     public function hasRole(string $role): bool
