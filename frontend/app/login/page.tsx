@@ -3,19 +3,21 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { ShieldCheck, LockKeyhole, Fingerprint } from "lucide-react";
+import { LockKeyhole, ShieldCheck, Fingerprint, ArrowRight, CheckCircle2 } from "lucide-react";
 
 type LoginResponse = { token: string; user: { name: string } };
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@simutu.test");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
-    e.preventDefault(); setError(""); setBusy(true);
+    e.preventDefault();
+    setError("");
+    setBusy(true);
     try {
       const result = await api<LoginResponse>("/login", {
         method: "POST",
@@ -24,28 +26,109 @@ export default function LoginPage() {
       localStorage.setItem("simutu_token", result.token);
       router.replace("/");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Login gagal.");
-    } finally { setBusy(false); }
+      setError(e instanceof Error ? e.message : "Login gagal. Periksa kembali akun Anda.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <main className="simutu-login-bg">
-      <div className="simutu-login-card">
-        <div className="simutu-login-mark"><ShieldCheck size={28} /></div>
-        <div className="simutu-login-title">SIMUTU STEBIA</div>
-        <p className="simutu-login-sub">Sistem Informasi Penjaminan Mutu Internal</p>
-        <div className="mt-8 mb-6 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-white text-blue-700 shadow-sm"><Fingerprint size={19} /></div>
-          <div><div className="text-xs font-bold text-slate-700">Akses Terproteksi</div><div className="mt-1 text-[10px] text-slate-500">Masuk menggunakan akun institusi Anda.</div></div>
-        </div>
-        <form onSubmit={submit} className="space-y-4">
-          <div><label className="simutu-login-label" htmlFor="email">Alamat Email</label><input id="email" type="email" required value={email} onChange={e => setEmail(e.target.value)} className="simutu-login-input" autoComplete="username" /></div>
-          <div><label className="simutu-login-label" htmlFor="password">Kata Sandi</label><div className="relative"><LockKeyhole size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" /><input id="password" type="password" required value={password} onChange={e => setPassword(e.target.value)} className="simutu-login-input pl-10" autoComplete="current-password" /></div></div>
-          {error && <div className="rounded-xl border border-red-100 bg-red-50 p-3 text-xs leading-5 text-red-700">{error}</div>}
-          <button disabled={busy} className="simutu-login-button disabled:cursor-not-allowed disabled:opacity-60">{busy ? "Memverifikasi akses..." : "Masuk ke SIMUTU"}</button>
-        </form>
-        <div className="simutu-login-foot">Akses hanya diberikan kepada pengguna yang telah terdaftar dan memperoleh kewenangan dari pengelola sistem.</div>
-        <div className="mt-7 border-t border-slate-100 pt-5 text-center text-[10px] tracking-wide text-slate-400">STEBIA · BOJONEGORO · QUALITY ASSURANCE</div>
+    <main className="simutu-login-page">
+      <div className="simutu-login-layout">
+        <section className="simutu-login-brand-panel">
+          <div className="simutu-login-brand-top">
+            <div className="simutu-login-logo-wrap">
+              <img
+                src="https://raw.githubusercontent.com/stebialrosyid/simutu/main/logo%20stebia.png"
+                alt="Logo STEBIA"
+                className="simutu-login-logo"
+              />
+            </div>
+            <div className="simutu-login-institution">
+              <span>SEKOLAH TINGGI</span>
+              <strong>EKONOMI DAN BISNIS ISLAM</strong>
+              <span>AL ROSYID · BOJONEGORO</span>
+            </div>
+          </div>
+
+          <div className="simutu-login-brand-copy">
+            <div className="simutu-login-overline">QUALITY ASSURANCE SYSTEM</div>
+            <h1>Menjaga mutu,<br />menguatkan institusi.</h1>
+            <p>
+              Satu ruang kerja terpadu untuk mengelola standar, evaluasi diri,
+              audit mutu internal, dan peningkatan mutu berkelanjutan STEBIA.
+            </p>
+            <div className="simutu-login-points">
+              <div><CheckCircle2 size={17} /> Standar mutu terintegrasi</div>
+              <div><CheckCircle2 size={17} /> Evaluasi dan audit terdokumentasi</div>
+              <div><CheckCircle2 size={17} /> Tindak lanjut yang terpantau</div>
+            </div>
+          </div>
+          <div className="simutu-login-brand-footer">
+            <span>SIMUTU STEBIA</span>
+            <span>Sistem Penjaminan Mutu Internal</span>
+          </div>
+        </section>
+
+        <section className="simutu-login-form-panel">
+          <div className="simutu-login-form-inner">
+            <div className="simutu-login-mobile-brand">
+              <img src="https://raw.githubusercontent.com/stebialrosyid/simutu/main/logo%20stebia.png" alt="Logo STEBIA" />
+              <div><strong>SIMUTU STEBIA</strong><span>Sistem Penjaminan Mutu Internal</span></div>
+            </div>
+            <div className="simutu-login-form-heading">
+              <div className="simutu-login-form-icon"><Fingerprint size={22} /></div>
+              <div className="simutu-login-overline">PORTAL PENGGUNA</div>
+              <h2>Selamat datang</h2>
+              <p>Silakan masuk menggunakan akun institusi Anda.</p>
+            </div>
+
+            <form onSubmit={submit} className="simutu-login-form">
+              <div>
+                <label className="simutu-login-label" htmlFor="email">Alamat email</label>
+                <input
+                  id="email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  className="simutu-login-input"
+                  placeholder="nama@stebi-alrosyid.ac.id"
+                  autoComplete="username"
+                />
+              </div>
+              <div>
+                <label className="simutu-login-label" htmlFor="password">Kata sandi</label>
+                <div className="simutu-login-password-wrap">
+                  <LockKeyhole size={17} />
+                  <input
+                    id="password"
+                    type="password"
+                    required
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    className="simutu-login-input"
+                    placeholder="Masukkan kata sandi"
+                    autoComplete="current-password"
+                  />
+                </div>
+              </div>
+              {error && <div className="simutu-login-error" role="alert">{error}</div>}
+              <button disabled={busy} className="simutu-login-button">
+                {busy ? "Memverifikasi akses..." : <>Masuk ke SIMUTU <ArrowRight size={17} /></>}
+              </button>
+            </form>
+
+            <div className="simutu-login-security">
+              <ShieldCheck size={17} />
+              <span>Akses terbatas untuk pengguna terdaftar sesuai peran dan kewenangan masing-masing.</span>
+            </div>
+            <div className="simutu-login-copyright">
+              <span>STEBIA · BOJONEGORO · JAWA TIMUR</span>
+              <span>© {new Date().getFullYear()} SIMUTU</span>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   );
