@@ -33,7 +33,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const isDashboard = pathname === "/";
 
   useEffect(() => {
-    if (isLogin) { setLoadingProfile(false); return; }
+    if (isLogin || isDashboard) { setLoadingProfile(false); return; }
     const token = localStorage.getItem("simutu_token");
     if (!token) { router.replace("/login"); return; }
     api<Profile>("/me")
@@ -43,7 +43,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         router.replace("/login");
       })
       .finally(() => setLoadingProfile(false));
-  }, [isLogin, pathname, router]);
+  }, [isLogin, isDashboard, pathname, router]);
 
   if (isLogin || isDashboard) return <>{children}</>;
   if (loadingProfile || !profile) {
