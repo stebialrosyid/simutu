@@ -313,6 +313,31 @@ class StandardController extends Controller
         return response()->json(['message' => 'Versi standar berhasil diaktifkan.', 'version' => $version->fresh()]);
     }
 
+    private function worksheetRowsWithFormattedTargets($worksheet): array
+    {
+        $rows = $worksheet->toArray(null, false, false, false);
+        if (!$rows) {
+            return $rows;
+        }
+
+        $headers = array_map(fn ($value) => trim((string) $value), $rows[0]);
+        $targetIndex = array_search('target', $headers, true);
+        if ($targetIndex === false) {
+            return $rows;
+        }
+
+        // Keep Excel's displayed value for numeric targets, e.g. 0.8 with
+        // percentage formatting becomes the text "80%" before validation.
+        for ($rowIndex = 1; $rowIndex < count($rows); $rowIndex++) {
+            $cell = $worksheet->getCell([$targetIndex + 1, $rowIndex + 1]);
+            if ($cell->getDataType() === 'n') {
+                $rows[$rowIndex][$targetIndex] = $cell->getFormattedValue();
+            }
+        }
+
+        return $rows;
+    }
+
     public function indicatorImportTemplate()
     {
         $spreadsheet = new Spreadsheet();
@@ -330,6 +355,7 @@ class StandardController extends Controller
         ], null, 'A2');
         $sheet->freezePane('A2');
         $sheet->getStyle('A1:J1')->getFont()->setBold(true);
+        $sheet->getStyle('C2:C2001')->getNumberFormat()->setFormatCode('@');
         foreach (range('A', 'J') as $column) {
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
@@ -359,7 +385,7 @@ class StandardController extends Controller
                     $spreadsheet->disconnectWorksheets();
                     return response()->json(['message' => 'Maksimal 2.000 baris data ditambah satu baris header per proses impor.'], 422);
                 }
-                $rawRows = $worksheet->toArray(null, false, false, false);
+                $rawRows = $this->worksheetRowsWithFormattedTargets($worksheet);
                 $spreadsheet->disconnectWorksheets();
             } else {
                 $handle = fopen($uploaded->getRealPath(), 'r');
@@ -508,6 +534,7 @@ class StandardController extends Controller
         ], null, 'A2');
         $sheet->freezePane('A2');
         $sheet->getStyle('A1:P1')->getFont()->setBold(true);
+        $sheet->getStyle('J2:J2001')->getNumberFormat()->setFormatCode('@');
         foreach (range('A', 'P') as $column) {
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
@@ -539,7 +566,7 @@ class StandardController extends Controller
                     $spreadsheet->disconnectWorksheets();
                     return response()->json(['message' => 'Maksimal 2.000 baris data ditambah satu baris header per proses impor.'], 422);
                 }
-                $rawRows = $worksheet->toArray(null, false, false, false);
+                $rawRows = $this->worksheetRowsWithFormattedTargets($worksheet);
                 $spreadsheet->disconnectWorksheets();
             } catch (\Throwable $exception) {
                 return response()->json(['message' => 'File Excel tidak dapat dibaca. Pastikan menggunakan template .xlsx dari SIMUTU.'], 422);
