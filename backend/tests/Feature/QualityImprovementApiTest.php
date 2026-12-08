@@ -86,4 +86,54 @@ class QualityImprovementApiTest extends TestCase
             'result_description' => 'Hasil uji.',
         ])->assertUnprocessable();
     }
+
+    public function test_manager_can_add_progress_history_and_view_it_on_program_detail(): void
+    {
+        $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'PM-03']);
+        $manager = $this->userWithPermissions(['quality-improvement.view', 'quality-improvement.manage'], 'Admin SPMI');
+        $created = $this->actingAs($manager)->postJson('/api/v1/quality-improvements', [
+            'institution_id' => $institution->id,
+            'code' => 'PM-2026-003',
+            'title' => 'Peningkatan layanan akademik',
+            'problem_statement' => 'Waktu layanan belum konsisten.',
+            'improvement_plan' => 'Menerapkan standar waktu layanan.',
+            'source_type' => 'institutional_initiative',
+        ])->assertCreated();
+
+        $id = $created->json('data.id');
+        $this->patchJson("/api/v1/quality-improvements/{$id}/status", ['status' => 'approved'])->assertOk();
+        $this->patchJson("/api/v1/quality-improvements/{$id}/status", ['status' => 'in_progress'])->assertOk();
+
+        $this->postJson("/api/v1/quality-improvements/{$id}/progress", [
+            'progress_date' => '2026-12-09',
+            'progress_percent' => 35,
+            'notes' => 'SOP layanan telah disusun dan sedang ditinjau.',
+        ])->assertCreated()->assertJsonPath('data.progress_percent', 35);
+
+        $this->getJson("/api/v1/quality-improvements/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.progress_updates.0.progress_percent', 35)
+            ->assertJsonPath('data.progress_updates.0.creator.name', $manager->name);
+    }
+
+    public function test_progress_history_cannot_be_added_before_program_is_in_progress(): void
+    {
+        $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'PM-04']);
+        $manager = $this->userWithPermissions(['quality-improvement.view', 'quality-improvement.manage'], 'Admin SPMI');
+        $created = $this->actingAs($manager)->postJson('/api/v1/quality-improvements', [
+            'institution_id' => $institution->id,
+            'code' => 'PM-2026-004',
+            'title' => 'Program uji progres',
+            'problem_statement' => 'Permasalahan uji.',
+            'improvement_plan' => 'Rencana uji.',
+            'source_type' => 'institutional_initiative',
+        ])->assertCreated();
+
+        $this->postJson('/api/v1/quality-improvements/' . $created->json('data.id') . '/progress', [
+            'progress_date' => '2026-12-09',
+            'progress_percent' => 10,
+            'notes' => 'Catatan progres uji.',
+        ])->assertUnprocessable();
+    }
+
 }

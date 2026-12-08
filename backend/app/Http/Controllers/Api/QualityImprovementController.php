@@ -58,8 +58,24 @@ class QualityImprovementController extends Controller
     {
         return response()->json(['data' => $program->load([
             'institution:id,name', 'responsible:id,name', 'standard:id,code,title',
-            'indicator:id,code,statement', 'creator:id,name', 'evaluator:id,name',
+            'indicator:id,code,statement', 'creator:id,name', 'evaluator:id,name', 'progressUpdates',
         ])]);
+    }
+
+    public function addProgress(Request $request, QualityImprovementProgram $program)
+    {
+        abort_unless($program->status === 'in_progress', 422, 'Catatan progres hanya dapat ditambahkan saat program dalam pelaksanaan.');
+        $data = $request->validate([
+            'progress_date' => ['required', 'date'],
+            'progress_percent' => ['required', 'integer', 'min:0', 'max:100'],
+            'notes' => ['required', 'string', 'min:5'],
+        ]);
+        $progress = $program->progressUpdates()->create($data + ['created_by' => $request->user()->id]);
+
+        return response()->json([
+            'message' => 'Catatan progres berhasil ditambahkan.',
+            'data' => $progress->load('creator:id,name'),
+        ], 201);
     }
 
     public function store(Request $request)
