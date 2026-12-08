@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { Check, Palette, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 
-type Theme = "forest" | "apex";
+type Theme = "forest" | "apex" | "veltrix-dark";
 
 const themes = [
   { id: "forest" as const, name: "STEBIA Forest", description: "Tema hijau institusional yang sudah disempurnakan untuk SIMUTU.", sidebar: "#244936", accent: "#315d43", surface: "#f3f5f2", highlight: "#e6ede3" },
   { id: "apex" as const, name: "Apex Inspired", description: "Adaptasi gaya Apex Dashboard: navy modern, aksen teal-biru, panel bersih, dan hierarki visual yang tegas.", sidebar: "#202d43", accent: "#287d86", surface: "#f3f6f9", highlight: "#e5f0f2" },
+  { id: "veltrix-dark" as const, name: "Veltrix Dark", description: "Tema gelap bergaya dashboard Veltrix: sidebar gelap, panel slate, kontras nyaman, dan aksen biru-teal.", sidebar: "#111827", accent: "#3b82f6", surface: "#0f172a", highlight: "#24344d" },
 ];
 
 export default function AppearancePage() {
