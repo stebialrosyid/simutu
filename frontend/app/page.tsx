@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import {
   LayoutDashboard, Building2, Users, ClipboardCheck,
-  FileText, LogOut, Menu, X, ShieldCheck, Activity, GraduationCap
+  FileText, LogOut, Menu, X, ShieldCheck, Activity, GraduationCap, Palette
 } from "lucide-react";
 
 type CurrentUser = { name: string; roles: { name: string }[] };
@@ -33,7 +33,7 @@ const menu = [
   ["Evaluasi Diri", ClipboardCheck, "/self-evaluations", "self-evaluation.view"],
   ["Audit Mutu Internal", ClipboardCheck, "/ami", "audit.view"],
   ["Temuan & Tindak Lanjut", FileText, "/ami/findings", "audit.view"],
-  ["Pengguna & Hak Akses", Users, "/users", "users.view"],
+  ["Pengguna & Hak Akses", Users, "/users", "users.view"],\n  ["Pengaturan Tampilan", Palette, "/appearance", "users.manage"],
 ] as const;
 
 export default function Home() {
@@ -87,7 +87,7 @@ export default function Home() {
         </div>
         <div className="simutu-nav-label">Menu Utama</div>
         <nav className="simutu-nav">
-          {menu.filter(([label]) => !menuPermissions[label] || permissions.includes(menuPermissions[label])).map(([label, Icon, href]) => {
+          {menu.filter(([label, , href, permission]) => (href === "/appearance" ? currentUser?.roles.some(role => role.name === "Super Admin") : (!menuPermissions[label] || permissions.includes(permission || menuPermissions[label])))).map(([label, Icon, href]) => {
             const active = label === "Dashboard";
             return <a key={label} href={href} onClick={() => setMobileMenu(false)} className={active ? "simutu-nav-active" : ""}><Icon size={17} />{label}</a>;
           })}
