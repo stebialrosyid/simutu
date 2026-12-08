@@ -48,12 +48,12 @@ class SelfEvaluationController extends Controller
     private function assertEvaluationAccess(Request $request, SelfEvaluation $evaluation, bool $manage = false): void
     {
         $user = $request->user();
-        if ($this->isGlobalReader($user)) return;
-        abort_unless($user->hasRole('Auditee'), 403, 'Anda tidak memiliki akses ke evaluasi diri.');
-        abort_unless($this->userHasScope($user, $evaluation->scope_type, $evaluation->scope_id ? (int) $evaluation->scope_id : null, (int) $evaluation->institution_id), 403, 'Evaluasi diri ini berada di luar ruang lingkup akun Anda.');
         if ($manage) {
             abort_unless($user->hasPermission('self-evaluation.manage'), 403, 'Anda tidak memiliki hak untuk mengubah evaluasi diri.');
         }
+        if ($this->isGlobalReader($user)) return;
+        abort_unless($user->hasRole('Auditee'), 403, 'Anda tidak memiliki akses ke evaluasi diri.');
+        abort_unless($this->userHasScope($user, $evaluation->scope_type, $evaluation->scope_id ? (int) $evaluation->scope_id : null, (int) $evaluation->institution_id), 403, 'Evaluasi diri ini berada di luar ruang lingkup akun Anda.');
     }
 
     private function validateEvaluationScope(array $data): array
