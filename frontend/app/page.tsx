@@ -23,6 +23,7 @@ const menuPermissions: Record<string, string> = {
   "Audit Mutu Internal": "audit.view",
   "Temuan & Tindak Lanjut": "audit.view",
   "Pengguna & Hak Akses": "users.view",
+  "Laporan": "reports.view",
 };
 
 const menu = [
