@@ -115,11 +115,12 @@ class UserController extends Controller
         ]);
 
         $role = isset($data['role_id']) ? Role::findOrFail($data['role_id']) : $user->roles()->first();
-        $scopes = $role ? $this->validatedScopes($request, $role->name) : [];
         if ($role?->name === 'Auditee' && !$request->has('scopes')) {
             $scopes = DB::table('user_ami_scopes')->where('user_id', $user->id)->get()->map(fn ($s) => [
                 'auditee_type' => $s->auditee_type, 'auditee_id' => $s->auditee_id,
             ])->all();
+        } else {
+            $scopes = $role ? $this->validatedScopes($request, $role->name) : [];
         }
 
         DB::transaction(function () use ($user, $data, $role, $scopes) {
