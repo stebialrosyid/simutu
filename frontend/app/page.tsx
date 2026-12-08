@@ -9,8 +9,8 @@ type CurrentUser = { name: string; roles: { name: string }[] };
 
 type DashboardData = {
   institution: { name: string } | null;
-  summary: { fakultas: number; program_studi: number; unit_kerja: number; pengguna: number };
-  recent_activity: { action: string; entity_type: string | null; created_at: string; user_name: string | null }[];
+  summary: { fakultas: number; program_studi: number; unit_kerja: number; pengguna: number | null };
+  recent_activity: { action: string; entity_type: string | null; created_at: string; user_name: string | null }[] | null;
   note: string;
 };
 
@@ -70,7 +70,7 @@ export default function Home() {
     { label: "Fakultas", value: data?.summary.fakultas ?? "—", icon: Building2 },
     { label: "Program Studi", value: data?.summary.program_studi ?? "—", icon: GraduationCap },
     { label: "Unit Kerja", value: data?.summary.unit_kerja ?? "—", icon: ClipboardCheck },
-    { label: "Pengguna", value: data?.summary.pengguna ?? "—", icon: Users },
+    ...(data?.summary.pengguna !== null && data?.summary.pengguna !== undefined ? [{ label: "Pengguna", value: data.summary.pengguna, icon: Users }] : []),
   ];
 
   return (
@@ -115,7 +115,7 @@ export default function Home() {
             <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
               <h2 className="font-semibold">Aktivitas Terbaru</h2>
               <div className="mt-4 space-y-4">
-                {data?.recent_activity?.length ? data.recent_activity.map((a, i) => <div key={i} className="border-b border-slate-100 pb-3"><div className="text-sm font-medium">{a.action}</div><div className="text-xs text-slate-500 mt-1">{a.user_name || "Sistem"} · {a.entity_type || "Aktivitas"}</div></div>) : <p className="text-sm text-slate-400">Belum ada aktivitas tercatat.</p>}
+                {data?.recent_activity === null ? <p className="text-sm text-slate-400">Riwayat aktivitas hanya tersedia untuk Super Admin.</p> : data?.recent_activity?.length ? data.recent_activity.map((a, i) => <div key={i} className="border-b border-slate-100 pb-3"><div className="text-sm font-medium">{a.action}</div><div className="text-xs text-slate-500 mt-1">{a.user_name || "Sistem"} · {a.entity_type || "Aktivitas"}</div></div>) : <p className="text-sm text-slate-400">Belum ada aktivitas tercatat.</p>}
               </div>
             </div>
           </section>
