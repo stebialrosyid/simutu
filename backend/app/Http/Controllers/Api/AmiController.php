@@ -231,7 +231,8 @@ class AmiController extends Controller
                 if (!$version) continue;
                 foreach ($version->indicators as $indicator) {
                     $mappedPrograms = $indicator->mappings->pluck('study_program_code')->filter()->unique()->values()->all();
-                    if ($programCodes && $mappedPrograms && !array_intersect($programCodes, $mappedPrograms)) continue;
+                    $hasGeneralMapping = $indicator->mappings->contains(fn ($mapping) => empty($mapping->study_program_code));
+                    if ($programCodes && $mappedPrograms && !$hasGeneralMapping && !array_intersect($programCodes, $mappedPrograms)) continue;
                     $assignment->checklistItems()->create([
                         'standard_version_id' => $version->id,
                         'standard_indicator_id' => $indicator->id,
