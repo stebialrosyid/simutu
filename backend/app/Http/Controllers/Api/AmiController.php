@@ -13,6 +13,7 @@ use App\\Models\\StudyProgram;
 use App\\Models\\Unit;
 use App\\Models\\User;
 use App\\Models\\SelfEvaluationResult;
+use App\\Models\\SelfEvaluationEvidence;
 use Illuminate\\Http\\Request;
 use Illuminate\\Support\\Facades\\DB;
 use Illuminate\\Support\\Facades\\Storage;
@@ -384,6 +385,16 @@ class AmiController extends Controller
             'uploaded_by' => $request->user()->id,
         ]);
         return response()->json(['message' => 'Bukti tindak lanjut berhasil diunggah.', 'data' => $evidence], 201);
+    }
+
+    public function downloadSelfEvaluationEvidenceForAudit(SelfEvaluationEvidence $evidence)
+    {
+        $evidence->load('result.selfEvaluation');
+        if (!$evidence->result || !$evidence->result->selfEvaluation || $evidence->result->selfEvaluation->status !== 'verified') {
+            abort(404);
+        }
+        if (!Storage::disk('local')->exists($evidence->file_path)) abort(404);
+        return Storage::disk('local')->download($evidence->file_path, $evidence->original_name);
     }
 
     public function downloadEvidence(AmiEvidence $amiEvidence)
