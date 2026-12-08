@@ -1,23 +1,23 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api;
+namespace App\Http\Controllers\Api;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\AmiCycle;
-use App\\Models\\AmiAssignment;
-use App\\Models\\AmiChecklistItem;
-use App\\Models\\AmiFinding;
-use App\\Models\\AmiEvidence;
-use App\\Models\\Faculty;
-use App\\Models\\StudyProgram;
-use App\\Models\\Unit;
-use App\\Models\\User;
-use App\\Models\\SelfEvaluationResult;
-use App\\Models\\SelfEvaluationEvidence;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\Validation\\Rule;
+use App\Http\Controllers\Controller;
+use App\Models\AmiCycle;
+use App\Models\AmiAssignment;
+use App\Models\AmiChecklistItem;
+use App\Models\AmiFinding;
+use App\Models\AmiEvidence;
+use App\Models\Faculty;
+use App\Models\StudyProgram;
+use App\Models\Unit;
+use App\Models\User;
+use App\Models\SelfEvaluationResult;
+use App\Models\SelfEvaluationEvidence;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class AmiController extends Controller
 {
@@ -216,7 +216,7 @@ class AmiController extends Controller
             ]);
             $assignment->auditors()->sync(collect($data['auditor_ids'])->mapWithKeys(fn ($id) => [$id => ['role' => $id == $data['lead_auditor_id'] ? 'lead' : 'auditor']])->all());
 
-            $standards = \\App\\Models\\Standard::where('institution_id', $amiCycle->institution_id)
+            $standards = \App\Models\Standard::where('institution_id', $amiCycle->institution_id)
                 ->where('status', 'active')
                 ->with('activeVersion.indicators.mappings')
                 ->get();
