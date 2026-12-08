@@ -19,7 +19,8 @@ const navigation = [
   { label: "Evaluasi Diri", href: "/self-evaluations", icon: ClipboardCheck, permission: "self-evaluation.view" },
   { label: "Audit Mutu Internal", href: "/ami", icon: ShieldCheck, permission: "audit.view" },
   { label: "Temuan & Tindak Lanjut", href: "/ami/findings", icon: Activity, permission: "audit.view" },
-  { label: "Rapat Tinjauan Manajemen", href: "/rtm", icon: CalendarDays, permission: "rtm.view" },\n  { label: "Peningkatan Mutu", href: "/quality-improvements", icon: TrendingUp, permission: "quality-improvement.view" },
+  { label: "Rapat Tinjauan Manajemen", href: "/rtm", icon: CalendarDays, permission: "rtm.view" },
+  { label: "Peningkatan Mutu", href: "/quality-improvements", icon: TrendingUp, permission: "quality-improvement.view" },
   { label: "Pengguna & Hak Akses", href: "/users", icon: Users, permission: "users.view" },
   { label: "Pengaturan Tampilan", href: "/appearance", icon: Palette, permission: "users.manage" },
 ];
