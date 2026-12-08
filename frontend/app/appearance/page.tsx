@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Palette, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 
@@ -12,6 +13,7 @@ const themes = [
 ];
 
 export default function AppearancePage() {
+  const router = useRouter();
   const [theme, setTheme] = useState<Theme>("forest");
   const [selected, setSelected] = useState<Theme>("forest");
   const [loading, setLoading] = useState(true);
@@ -19,11 +21,15 @@ export default function AppearancePage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    api<{theme: Theme}>("/appearance")
-      .then(({theme}) => { setTheme(theme); setSelected(theme); document.documentElement.dataset.simutuTheme = theme; })
+    api<{user:{roles:{name:string}[]}}>("/me")
+      .then(userResult => {
+        if (!userResult.user.roles.some(role => role.name === "Super Admin")) { router.replace("/"); return null; }
+        return api<{theme: Theme}>("/appearance");
+      })
+      .then(result => { if (result) { setTheme(result.theme); setSelected(result.theme); document.documentElement.dataset.simutuTheme = result.theme; } })
       .catch((error: Error) => setMessage(error.message))
       .finally(() => setLoading(false));
-  }, []);
+  }, [router]);
 
   async function applyTheme() {
     setSaving(true); setMessage("");
