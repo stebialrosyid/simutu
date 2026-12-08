@@ -90,7 +90,11 @@ export default function Home() {
         </div>
         <div className="simutu-nav-label">Menu Utama</div>
         <nav className="simutu-nav">
-          {menu.filter(([label, , href]) => href === "/appearance" ? currentUser?.roles.some(role => role.name === "Super Admin") : (!menuPermissions[label] || permissions.includes(menuPermissions[label]))).map(([label, Icon, href]) => {
+          {menu.filter(([label, , href]) => {
+            const isSuperAdmin = currentUser?.roles.some(role => role.name === "Super Admin") ?? false;
+            if (href === "/appearance") return isSuperAdmin;
+            return isSuperAdmin || !menuPermissions[label] || permissions.includes(menuPermissions[label]);
+          }).map(([label, Icon, href]) => {
             const active = label === "Dashboard";
             return <a key={label} href={href} onClick={() => setMobileMenu(false)} className={active ? "simutu-nav-active" : ""}><Icon size={17} />{label}</a>;
           })}
