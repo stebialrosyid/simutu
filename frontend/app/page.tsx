@@ -31,12 +31,14 @@ export default function Home() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [mobileMenu, setMobileMenu] = useState(false);\n  const [permissions, setPermissions] = useState<string[]>([]);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [permissions, setPermissions] = useState<string[]>([]);
 
   useEffect(() => {
     const token = localStorage.getItem("simutu_token");
     if (!token) { router.replace("/login"); return; }
-    api<{user:{roles:Array<{permissions:Array<{name:string}>}>}}>("/me").then(result => setPermissions(result.user.roles.flatMap(role => role.permissions.map(permission => permission.name)))).catch(() => {});\n    api<DashboardData>("/dashboard")
+    api<{user:{roles:Array<{permissions:Array<{name:string}>}>}}>("/me").then(result => setPermissions(result.user.roles.flatMap(role => role.permissions.map(permission => permission.name)))).catch(() => {});
+    api<DashboardData>("/dashboard")
       .then(setData)
       .catch((e: Error) => { setError(e.message); if (e.message.includes("Unauthenticated")) router.replace("/login"); })
       .finally(() => setLoading(false));
