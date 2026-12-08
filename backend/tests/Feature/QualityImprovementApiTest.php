@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
 use Tests\TestCase;
 
 class QualityImprovementApiTest extends TestCase
@@ -324,6 +325,32 @@ class QualityImprovementApiTest extends TestCase
         );
         $this->assertStringContainsString('.xlsx', $response->headers->get('content-disposition'));
         $this->assertStringStartsWith('PK', $response->streamedContent());
+
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'simutu-report-');
+        file_put_contents($temporaryFile, $response->streamedContent());
+        try {
+            $workbook = (new XlsxReader())->load($temporaryFile);
+            $sheet = $workbook->getActiveSheet();
+            $this->assertSame(0, $sheet->getCell('B6')->getValue(), 'Zero status totals must be exported as numeric zero.');
+            $this->assertSame(0, $sheet->getCell('L6')->getValue(), 'Zero evidence totals must be exported as numeric zero.');
+            $this->assertSame(0, $sheet->getCell('K9')->getValue(), 'Programs without evidence must show zero in the detail table.');
+            $workbook->disconnectWorksheets();
+        } finally {
+            @unlink($temporaryFile);
+        }
+    }
+
+    public function test_veltrix_dark_can_be_saved_as_the_global_theme(): void
+    {
+        $admin = $this->userWithPermissions(['users.manage'], 'Super Admin');
+
+        $this->actingAs($admin)->putJson('/api/v1/appearance', ['theme' => 'veltrix-dark'])
+            ->assertOk()
+            ->assertJsonPath('theme', 'veltrix-dark');
+
+        $this->getJson('/api/v1/appearance')
+            ->assertOk()
+            ->assertJsonPath('theme', 'veltrix-dark');
     }
 
     public function test_quality_improvement_report_summarizes_status_and_progress(): void
