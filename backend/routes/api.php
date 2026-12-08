@@ -78,6 +78,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/ami/cycles', [AmiController::class, 'index']);
             Route::get('/ami/cycles/{amiCycle}', [AmiController::class, 'showCycle']);
             Route::get('/ami/assignments/{amiAssignment}', [AmiController::class, 'showAssignment']);
+            Route::get('/ami/evidences/{amiEvidence}/download', [AmiController::class, 'downloadEvidence']);
         });
 
         Route::middleware('permission:audit.manage')->group(function () {
@@ -85,6 +86,8 @@ Route::prefix('v1')->group(function () {
             Route::patch('/ami/cycles/{amiCycle}/status', [AmiController::class, 'updateCycleStatus']);
             Route::post('/ami/cycles/{amiCycle}/assignments', [AmiController::class, 'storeAssignment']);
             Route::put('/ami/assignments/{amiAssignment}/checklist/{item}', [AmiController::class, 'assessChecklist']);
+            Route::post('/ami/assignments/{amiAssignment}/checklist/{item}/evidences', [AmiController::class, 'uploadChecklistEvidence']);
+            Route::post('/ami/findings/{amiFinding}/evidences', [AmiController::class, 'uploadFindingEvidence']);
             Route::post('/ami/assignments/{amiAssignment}/findings', [AmiController::class, 'storeFinding']);
             Route::put('/ami/findings/{amiFinding}/action', [AmiController::class, 'updateFindingAction']);
             Route::post('/ami/assignments/{amiAssignment}/submit', [AmiController::class, 'submitAssignment']);
