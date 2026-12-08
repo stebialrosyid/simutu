@@ -814,3 +814,131 @@ html[data-simutu-theme="apex"] .simutu-module-content textarea:focus {
 html[data-simutu-theme="apex"] .simutu-module-content thead th { background:#f1f5f8; }
 html[data-simutu-theme="apex"] .simutu-module-content tbody tr:hover { background:#f2f7f9; }
 html[data-simutu-theme="apex"] .simutu-loading-mark { background:#2d7882; }
+
+
+/* STEBIA branded login experience */
+.simutu-login-page {
+  min-height:100vh;
+  padding:30px;
+  display:grid;
+  place-items:center;
+  background:
+    radial-gradient(circle at 8% 8%,rgba(112,151,111,.13),transparent 28%),
+    radial-gradient(circle at 92% 90%,rgba(183,199,161,.18),transparent 30%),
+    #f3f6f1;
+}
+.simutu-login-layout {
+  width:min(1120px,100%);
+  min-height:650px;
+  display:grid;
+  grid-template-columns:1.02fr .98fr;
+  overflow:hidden;
+  border:1px solid #e4ebe1;
+  border-radius:26px;
+  background:#fff;
+  box-shadow:0 28px 80px rgba(32,62,42,.13);
+}
+.simutu-login-brand-panel {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  min-height:650px;
+  padding:42px 46px 32px;
+  overflow:hidden;
+  color:#f4f8f1;
+  background:
+    radial-gradient(circle at 85% 15%,rgba(207,230,194,.18),transparent 27%),
+    radial-gradient(circle at 5% 100%,rgba(180,211,170,.14),transparent 34%),
+    linear-gradient(145deg,#254b36 0%,#1c3c2c 58%,#142f23 100%);
+}
+.simutu-login-brand-panel:after {
+  content:"";
+  position:absolute;
+  width:440px;height:440px;
+  right:-230px;bottom:70px;
+  border:1px solid rgba(237,248,231,.12);
+  border-radius:50%;
+  box-shadow:0 0 0 34px rgba(237,248,231,.035),0 0 0 70px rgba(237,248,231,.025);
+  pointer-events:none;
+}
+.simutu-login-brand-top { position:relative;z-index:1;display:flex;align-items:center;gap:17px; }
+.simutu-login-logo-wrap {
+  width:86px;height:86px;flex:0 0 86px;
+  display:grid;place-items:center;padding:9px;
+  border:1px solid rgba(255,255,255,.48);
+  border-radius:20px;background:#fff;
+  box-shadow:0 10px 25px rgba(5,24,12,.18);
+}
+.simutu-login-logo { display:block;width:100%;height:100%;object-fit:contain; }
+.simutu-login-institution { display:flex;flex-direction:column;gap:4px;line-height:1.35; }
+.simutu-login-institution span { color:#c0d4c1;font-size:9px;font-weight:750;letter-spacing:.16em; }
+.simutu-login-institution strong { max-width:260px;color:#fff;font-size:12px;font-weight:800;letter-spacing:.045em; }
+.simutu-login-brand-copy { position:relative;z-index:1;margin:70px 0 60px;max-width:460px; }
+.simutu-login-overline { color:#86b28d;font-size:10px;font-weight:850;letter-spacing:.19em; }
+.simutu-login-brand-copy h1 { margin:17px 0 15px;color:#fff;font-size:clamp(34px,4vw,49px);font-weight:780;line-height:1.13;letter-spacing:-.045em; }
+.simutu-login-brand-copy p { max-width:410px;color:#d0dfd0;font-size:13px;line-height:1.9; }
+.simutu-login-points { display:grid;gap:14px;margin-top:29px; }
+.simutu-login-points div { display:flex;align-items:center;gap:10px;color:#e2ece0;font-size:12px;font-weight:600; }
+.simutu-login-points svg { color:#b7d7a9;flex:0 0 auto; }
+.simutu-login-brand-footer { position:relative;z-index:1;display:flex;flex-direction:column;gap:5px;padding-top:19px;border-top:1px solid rgba(225,241,221,.17); }
+.simutu-login-brand-footer span:first-child { color:#f0f7ed;font-size:11px;font-weight:800;letter-spacing:.14em; }
+.simutu-login-brand-footer span:last-child { color:#a9c3ac;font-size:10px;letter-spacing:.04em; }
+.simutu-login-form-panel { display:grid;place-items:center;padding:55px 58px;background:linear-gradient(145deg,#fff 0%,#fcfdfb 100%); }
+.simutu-login-form-inner { width:100%;max-width:370px; }
+.simutu-login-mobile-brand { display:none; }
+.simutu-login-form-heading { margin-bottom:34px; }
+.simutu-login-form-icon {
+  width:48px;height:48px;display:grid;place-items:center;margin-bottom:27px;
+  border:1px solid #e1ebdf;border-radius:14px;color:#426b4e;background:#f0f5ed;
+}
+.simutu-login-form-heading h2 { margin:10px 0 7px;color:#263d2e;font-size:30px;font-weight:780;letter-spacing:-.04em; }
+.simutu-login-form-heading p { color:#849087;font-size:12px;line-height:1.7; }
+.simutu-login-form { display:grid;gap:20px; }
+.simutu-login-label { display:block;margin-bottom:9px;color:#46584a;font-size:11px;font-weight:750; }
+.simutu-login-input {
+  width:100%;height:49px;padding:0 15px;
+  border:1px solid #dfe7dc;border-radius:10px;
+  color:#293c30;background:#fff;font-size:12px;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.simutu-login-input::placeholder { color:#a4aea5; }
+.simutu-login-input:focus { outline:none;border-color:#83a887 !important;box-shadow:0 0 0 4px rgba(83,128,88,.11) !important; }
+.simutu-login-password-wrap { position:relative; }
+.simutu-login-password-wrap > svg { position:absolute;left:15px;top:50%;z-index:1;transform:translateY(-50%);color:#8b9a8e; }
+.simutu-login-password-wrap .simutu-login-input { padding-left:43px; }
+.simutu-login-error { padding:12px 13px;border:1px solid #f2d3cf;border-radius:10px;color:#a8463d;background:#fff4f2;font-size:11px;line-height:1.6; }
+.simutu-login-button {
+  width:100%;height:49px;margin-top:4px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  border:0;border-radius:10px;color:#fff;
+  background:linear-gradient(105deg,#315f43,#477b53);
+  box-shadow:0 8px 18px rgba(49,95,67,.17);
+  font-size:12px;font-weight:800;cursor:pointer;
+}
+.simutu-login-button:hover { background:linear-gradient(105deg,#284f39,#3c6d49);box-shadow:0 10px 22px rgba(49,95,67,.22); }
+.simutu-login-button:disabled { cursor:not-allowed;opacity:.65; }
+.simutu-login-security { display:flex;align-items:flex-start;gap:10px;margin-top:28px;padding:14px;border:1px solid #e8eee6;border-radius:11px;background:#f8faf7;color:#7b897e;font-size:10px;line-height:1.7; }
+.simutu-login-security svg { flex:0 0 auto;margin-top:1px;color:#64866a; }
+.simutu-login-copyright { display:flex;justify-content:space-between;gap:10px;margin-top:42px;padding-top:18px;border-top:1px solid #edf1eb;color:#a1aaa2;font-size:9px;letter-spacing:.055em; }
+@media(max-width:850px) {
+  .simutu-login-page { padding:18px; }
+  .simutu-login-layout { max-width:560px;grid-template-columns:1fr;min-height:0; }
+  .simutu-login-brand-panel { display:none; }
+  .simutu-login-form-panel { padding:42px 38px; }
+  .simutu-login-mobile-brand { display:flex;align-items:center;gap:13px;margin-bottom:42px; }
+  .simutu-login-mobile-brand img { width:58px;height:58px;object-fit:contain;padding:5px;border:1px solid #e5ece2;border-radius:13px;background:#fff; }
+  .simutu-login-mobile-brand div { display:flex;flex-direction:column;gap:4px; }
+  .simutu-login-mobile-brand strong { color:#2c4935;font-size:14px;letter-spacing:.06em; }
+  .simutu-login-mobile-brand span { color:#859187;font-size:10px; }
+  .simutu-login-form-heading { margin-bottom:27px; }
+  .simutu-login-form-icon { display:none; }
+}
+@media(max-width:480px) {
+  .simutu-login-page { padding:0;background:#fff; }
+  .simutu-login-layout { min-height:100vh;border:0;border-radius:0;box-shadow:none; }
+  .simutu-login-form-panel { padding:30px 25px; }
+  .simutu-login-mobile-brand { margin-bottom:48px; }
+  .simutu-login-form-heading h2 { font-size:27px; }
+  .simutu-login-copyright { margin-top:34px;flex-direction:column; }
+}
