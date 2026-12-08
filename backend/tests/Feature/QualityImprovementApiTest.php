@@ -136,4 +136,87 @@ class QualityImprovementApiTest extends TestCase
         ])->assertUnprocessable();
     }
 
+
+    public function test_manager_can_update_program_without_losing_progress_history(): void
+    {
+        $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'PM-05']);
+        $manager = $this->userWithPermissions(['quality-improvement.view', 'quality-improvement.manage'], 'Admin SPMI');
+        $created = $this->actingAs($manager)->postJson('/api/v1/quality-improvements', [
+            'institution_id' => $institution->id,
+            'code' => 'PM-2026-005',
+            'title' => 'Program awal',
+            'problem_statement' => 'Masalah awal.',
+            'improvement_plan' => 'Rencana awal.',
+            'source_type' => 'institutional_initiative',
+            'source_label' => 'Rencana kerja institusi',
+        ])->assertCreated();
+
+        $id = $created->json('data.id');
+        $this->patchJson("/api/v1/quality-improvements/{$id}/status", ['status' => 'approved'])->assertOk();
+        $this->patchJson("/api/v1/quality-improvements/{$id}/status", ['status' => 'in_progress'])->assertOk();
+        $this->postJson("/api/v1/quality-improvements/{$id}/progress", [
+            'progress_date' => '2026-12-09',
+            'progress_percent' => 25,
+            'notes' => 'Progres awal sudah dicatat.',
+        ])->assertCreated();
+
+        $this->putJson("/api/v1/quality-improvements/{$id}", [
+            'institution_id' => $institution->id,
+            'code' => 'PM-2026-005',
+            'title' => 'Program yang diperbarui',
+            'problem_statement' => 'Masalah telah diperjelas.',
+            'improvement_plan' => 'Rencana telah diperbarui.',
+            'source_type' => 'institutional_initiative',
+            'source_label' => 'Rencana kerja institusi yang diperbarui',
+            'baseline' => 'Kondisi awal terdokumentasi.',
+            'target' => 'Target baru tercapai.',
+            'success_indicator' => 'Dokumen monitoring tersedia.',
+        ])->assertOk()
+          ->assertJsonPath('data.title', 'Program yang diperbarui')
+          ->assertJsonPath('data.source_label', 'Rencana kerja institusi yang diperbarui');
+
+        $this->getJson("/api/v1/quality-improvements/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.progress_updates.0.progress_percent', 25)
+            ->assertJsonPath('data.progress_updates.0.notes', 'Progres awal sudah dicatat.');
+    }
+
+    public function test_evaluated_program_cannot_be_updated(): void
+    {
+        $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'PM-06']);
+        $manager = $this->userWithPermissions(['quality-improvement.view', 'quality-improvement.manage'], 'Admin SPMI');
+        $created = $this->actingAs($manager)->postJson('/api/v1/quality-improvements', [
+            'institution_id' => $institution->id,
+            'code' => 'PM-2026-006',
+            'title' => 'Program selesai',
+            'problem_statement' => 'Masalah awal.',
+            'improvement_plan' => 'Rencana awal.',
+            'source_type' => 'institutional_initiative',
+        ])->assertCreated();
+        $id = $created->json('data.id');
+
+        $this->patchJson("/api/v1/quality-improvements/{$id}/status", ['status' => 'approved'])->assertOk();
+        $this->patchJson("/api/v1/quality-improvements/{$id}/status", [
+            'status' => 'in_progress',
+        ])->assertOk();
+        $this->patchJson("/api/v1/quality-improvements/{$id}/status", [
+            'status' => 'completed',
+            'result_description' => 'Hasil sudah tercapai.',
+        ])->assertOk();
+        $reviewer = $this->userWithPermissions(['quality-improvement.view', 'quality-improvement.review'], 'Reviewer');
+        $this->actingAs($reviewer)->postJson("/api/v1/quality-improvements/{$id}/evaluate", [
+            'effectiveness_evaluation' => 'Efektif.',
+            'target_achieved' => true,
+        ])->assertOk();
+
+        $this->actingAs($manager)->putJson("/api/v1/quality-improvements/{$id}", [
+            'institution_id' => $institution->id,
+            'code' => 'PM-2026-006',
+            'title' => 'Tidak boleh diubah',
+            'problem_statement' => 'Perubahan.',
+            'improvement_plan' => 'Perubahan.',
+            'source_type' => 'institutional_initiative',
+        ])->assertUnprocessable();
+    }
+
 }
