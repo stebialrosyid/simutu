@@ -28,6 +28,10 @@ type Evaluation = {
   status: string;
   review_notes: string | null;
   institution?: { name: string };
+  scope_type?: string;
+  faculty?: { name: string };
+  study_program?: { name: string };
+  scope_unit?: { name: string };
   creator?: { name: string };
   results: Result[];
 };
@@ -236,7 +240,7 @@ export default function SelfEvaluationDetailPage() {
         {loading || !evaluation ? <p className="p-8 text-center text-sm text-slate-500">Memuat detail evaluasi...</p> : <>
           <section className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-sm text-slate-500">{evaluation.institution?.name}</p><h2 className="mt-1 text-2xl font-bold">{evaluation.title}</h2><p className="mt-2 text-sm text-slate-500">Periode: {formatPeriodDate(evaluation.period_start)} – {formatPeriodDate(evaluation.period_end)}</p><p className="mt-1 text-xs text-slate-400">Dibuat oleh {evaluation.creator?.name ?? "—"}</p></div>
+              <div><p className="text-sm text-slate-500">{evaluation.institution?.name}</p><h2 className="mt-1 text-2xl font-bold">{evaluation.title}</h2><p className="mt-2 text-sm text-slate-500">Periode: {formatPeriodDate(evaluation.period_start)} – {formatPeriodDate(evaluation.period_end)}</p><p className="mt-1 text-sm text-slate-500">Lingkup: {evaluation.scope_type === "faculty" ? "Fakultas · " + (evaluation.faculty?.name ?? "") : evaluation.scope_type === "study_program" ? "Program Studi · " + (evaluation.study_program?.name ?? "") : evaluation.scope_type === "unit" ? "Unit Kerja · " + (evaluation.scope_unit?.name ?? "") : "Institusi"}</p><p className="mt-1 text-xs text-slate-400">Dibuat oleh {evaluation.creator?.name ?? "—"}</p></div>
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700">{statusLabels[evaluation.status] ?? evaluation.status}</span>
             </div>
             {evaluation.review_notes && <div className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Catatan peninjau: {evaluation.review_notes}</div>}
