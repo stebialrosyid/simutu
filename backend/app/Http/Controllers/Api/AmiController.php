@@ -115,7 +115,7 @@ class AmiController extends Controller
             'faculties' => Faculty::select('id', 'code', 'name')->orderBy('name')->get(),
             'study_programs' => StudyProgram::select('id', 'faculty_id', 'code', 'name')->with('faculty:id,name')->orderBy('name')->get(),
             'units' => Unit::select('id', 'code', 'name')->orderBy('name')->get(),
-            'users' => User::where('is_active', true)->select('id', 'name', 'email')->orderBy('name')->get(),
+            'users' => User::where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
         ]);
     }
 
@@ -231,6 +231,13 @@ class AmiController extends Controller
             'assignments.faculty:id,name', 'assignments.studyProgram:id,name',
             'assignments.unit:id,name', 'assignments.leadAuditor:id,name',
         ])->loadCount('assignments');
+
+        if (!$this->isReviewer($request->user())) {
+            $amiCycle->setRelation('assignments', $amiCycle->assignments->filter(fn ($assignment) =>
+                ($request->user()->hasRole('Auditor') && $this->isAuditorOn($request->user(), $assignment))
+                || ($request->user()->hasRole('Auditee') && $this->isAuditeeFor($request->user(), $assignment))
+            )->values());
+        }
 
         return response()->json(['data' => $amiCycle]);
     }
@@ -452,7 +459,7 @@ class AmiController extends Controller
         if ($amiFinding->status !== 'submitted') {
             return response()->json(['message' => 'Temuan harus diajukan untuk verifikasi terlebih dahulu.'], 422);
         }
-        if (!$amiFinding->evidences()->exists()) {
+        if ($amiFinding->finding_type !== 'good_practice' && !$amiFinding->evidences()->exists()) {
             return response()->json(['message' => 'Verifikasi belum dapat dilakukan. Unggah minimal satu bukti tindak lanjut terlebih dahulu.'], 422);
         }
         $data = $request->validate([
@@ -513,9 +520,15 @@ class AmiController extends Controller
         return response()->json(['message' => 'Bukti tindak lanjut berhasil diunggah.', 'data' => $evidence], 201);
     }
 
-    public function downloadSelfEvaluationEvidenceForAudit(SelfEvaluationEvidence $evidence)
+    public function downloadSelfEvaluationEvidenceForAudit(Request $request, SelfEvaluationEvidence $evidence)
     {
         $evidence->load('result.selfEvaluation');
+        $indicatorId = $evidence->result?->standard_indicator_id;
+        $visibleIds = $this->visibleAssignmentIds($request->user());
+        $hasAccess = $indicatorId && AmiChecklistItem::where('standard_indicator_id', $indicatorId)
+            ->when($visibleIds !== null, fn ($q) => $q->whereIn('ami_assignment_id', $visibleIds))
+            ->exists();
+        if (!$hasAccess) abort(403, 'Bukti evaluasi diri ini tidak termasuk ruang lingkup audit Anda.');
         if (!$evidence->result || !$evidence->result->selfEvaluation || $evidence->result->selfEvaluation->status !== 'verified') {
             abort(404);
         }
@@ -523,9 +536,14 @@ class AmiController extends Controller
         return Storage::disk('local')->download($evidence->file_path, $evidence->original_name);
     }
 
-    public function downloadEvidence(AmiEvidence $amiEvidence)
+    public function downloadEvidence(Request $request, AmiEvidence $amiEvidence)
     {
         if (!in_array($amiEvidence->evidenceable_type, [AmiChecklistItem::class, AmiFinding::class], true)) abort(404);
+        $amiEvidence->load('evidenceable');
+        $parent = $amiEvidence->evidenceable;
+        if (!$parent) abort(404);
+        $assignment = $parent instanceof AmiChecklistItem ? $parent->assignment : $parent->assignment;
+        $this->assertAssignmentView($request->user(), $assignment);
         if (!Storage::disk('local')->exists($amiEvidence->file_path)) abort(404);
         return Storage::disk('local')->download($amiEvidence->file_path, $amiEvidence->original_name);
     }
