@@ -47,10 +47,9 @@ export default function QualityImprovementsPage(){
   ...options.findings,...options.rtm_actions,...options.self_evaluations
  ].filter(s=>!form.institution_id||!s.institution_id||String(s.institution_id)===form.institution_id):[];
  function sourceValue(s:Source){return s.type+":"+s.id;}
- function selectedSource(){return availableSources.find(s=>sourceValue(s)===form.source_id);}
  function selectSource(value:string){
-  const source=availableSources.find(s=>sourceValue(s)===value);
-  setForm(v=>({...v,source_type:source?.type||"institutional_initiative",source_id:source?String(source.id):"",source_label:source?source.code+" · "+source.title:""}));
+  const source=availableSources.find(s=>s.type===form.source_type&&String(s.id)===value);
+  setForm(v=>({...v,source_id:source?String(source.id):"",source_label:source?source.code+" · "+source.title:""}));
  }
  async function create(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setSaving(true);setError("");setNotice("");
@@ -87,7 +86,7 @@ export default function QualityImprovementsPage(){
      <label className="text-sm font-medium">Kode program<input required maxLength={50} value={form.code} onChange={e=>setForm(v=>({...v,code:e.target.value.toUpperCase()}))} placeholder="PM-2026-001" className="mt-1 w-full rounded-lg border p-2.5"/></label>
      <label className="text-sm font-medium md:col-span-2">Nama program<input required maxLength={200} value={form.title} onChange={e=>setForm(v=>({...v,title:e.target.value}))} className="mt-1 w-full rounded-lg border p-2.5"/></label>
      <label className="text-sm font-medium">Sumber peningkatan<select value={form.source_type==="institutional_initiative"?"institutional_initiative":form.source_type} onChange={e=>setForm(v=>({...v,source_type:e.target.value,source_id:"",source_label:""}))} className="mt-1 w-full rounded-lg border p-2.5"><option value="institutional_initiative">Inisiatif Institusi</option><option value="self_evaluation">Evaluasi Diri</option><option value="ami_finding">Temuan AMI</option><option value="rtm_action">Keputusan RTM</option></select></label>
-     <label className="text-sm font-medium">Referensi sumber{form.source_type==="institutional_initiative"?<input value={form.source_label} onChange={e=>setForm(v=>({...v,source_label:e.target.value}))} placeholder="Contoh: Rencana strategis institusi" className="mt-1 w-full rounded-lg border p-2.5"/>:<select required value={form.source_id} onChange={e=>selectSource(e.target.value)} className="mt-1 w-full rounded-lg border p-2.5"><option value="">Pilih sumber</option>{availableSources.filter(s=>s.type===form.source_type).map(s=><option key={sourceValue(s)} value={sourceValue(s)}>{s.code} · {s.title}</option>)}</select>}</label>
+     <label className="text-sm font-medium">Referensi sumber{form.source_type==="institutional_initiative"?<input value={form.source_label} onChange={e=>setForm(v=>({...v,source_label:e.target.value}))} placeholder="Contoh: Rencana strategis institusi" className="mt-1 w-full rounded-lg border p-2.5"/>:<select required value={form.source_id} onChange={e=>selectSource(e.target.value)} className="mt-1 w-full rounded-lg border p-2.5"><option value="">Pilih sumber</option>{availableSources.filter(s=>s.type===form.source_type).map(s=><option key={sourceValue(s)} value={String(s.id)}>{s.code} · {s.title}</option>)}</select>}</label>
      <label className="text-sm font-medium md:col-span-2">Permasalahan atau peluang peningkatan<textarea required rows={3} value={form.problem_statement} onChange={e=>setForm(v=>({...v,problem_statement:e.target.value}))} className="mt-1 w-full rounded-lg border p-2.5"/></label>
      <label className="text-sm font-medium md:col-span-2">Rencana peningkatan<textarea required rows={3} value={form.improvement_plan} onChange={e=>setForm(v=>({...v,improvement_plan:e.target.value}))} className="mt-1 w-full rounded-lg border p-2.5"/></label>
      <label className="text-sm font-medium">Standar terkait<select value={form.standard_id} onChange={e=>setForm(v=>({...v,standard_id:e.target.value}))} className="mt-1 w-full rounded-lg border p-2.5"><option value="">Tidak ditentukan</option>{options.standards.map(s=><option key={s.id} value={s.id}>{s.code} · {s.title}</option>)}</select></label>
