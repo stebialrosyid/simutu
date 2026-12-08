@@ -24,7 +24,8 @@ const menuPermissions: Record<string, string> = {
   "Temuan & Tindak Lanjut": "audit.view",
   "Pengguna & Hak Akses": "users.view",
   "Laporan": "reports.view",
-  "Rapat Tinjauan Manajemen": "rtm.view",\n  "Peningkatan Mutu": "quality-improvement.view",
+  "Rapat Tinjauan Manajemen": "rtm.view",
+  "Peningkatan Mutu": "quality-improvement.view",
 };
 
 const menu = [
@@ -34,7 +35,8 @@ const menu = [
   ["Evaluasi Diri", ClipboardCheck, "/self-evaluations", "self-evaluation.view"],
   ["Audit Mutu Internal", ClipboardCheck, "/ami", "audit.view"],
   ["Temuan & Tindak Lanjut", FileText, "/ami/findings", "audit.view"],
-  ["Rapat Tinjauan Manajemen", CalendarCheck, "/rtm", "rtm.view"],\n  ["Peningkatan Mutu", TrendingUp, "/quality-improvements", "quality-improvement.view"],
+  ["Rapat Tinjauan Manajemen", CalendarCheck, "/rtm", "rtm.view"],
+  ["Peningkatan Mutu", TrendingUp, "/quality-improvements", "quality-improvement.view"],
   ["Pengguna & Hak Akses", Users, "/users", "users.view"],
   ["Pengaturan Tampilan", Palette, "/appearance", "users.manage"],
 ] as const;
