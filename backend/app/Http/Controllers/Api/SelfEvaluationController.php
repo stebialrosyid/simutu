@@ -160,7 +160,7 @@ class SelfEvaluationController extends Controller
 
         $evidence = $result->evidences()->create([
             'file_path' => $path,
-            'original_name' => $file->getClientOriginalName(),
+            'original_name' => $this->safeEvidenceFilename($file->getClientOriginalName()),
             'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
             'description' => $data['description'] ?? null,
@@ -175,7 +175,7 @@ class SelfEvaluationController extends Controller
         abort_unless($evidence->result()->where('self_evaluation_id', $selfEvaluation->id)->exists(), 404);
         abort_unless(Storage::disk('local')->exists($evidence->file_path), 404);
 
-        return Storage::disk('local')->download($evidence->file_path, $evidence->original_name);
+        return Storage::disk('local')->download($evidence->file_path, $this->safeEvidenceFilename($evidence->original_name));
     }
 
     public function submit(Request $request, SelfEvaluation $selfEvaluation)
@@ -216,5 +216,17 @@ class SelfEvaluationController extends Controller
         ]);
 
         return response()->json(['message' => 'Hasil tinjauan berhasil disimpan.', 'data' => $selfEvaluation->fresh()]);
+    }
+
+    private function safeEvidenceFilename(?string $filename): string
+    {
+        $filename = str_replace('\\', '/', (string) $filename);
+        $filename = basename($filename);
+        $filename = preg_replace('/[\\x00-\\x1F\\x7F]/', '', $filename) ?? '';
+        $filename = preg_replace('/[<>:"|?*]/', '_', $filename) ?? '';
+        $filename = trim($filename, " .\\t\\n\\r\\0\\x0B");
+        $filename = mb_substr($filename, 0, 180);
+
+        return $filename !== '' ? $filename : 'bukti-dokumen';
     }
 }
