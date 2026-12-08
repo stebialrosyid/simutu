@@ -212,7 +212,7 @@ class QualityImprovementApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.evidences.0.original_name', 'laporan.pdf');
 
-        $evidence = \\App\\Models\\QualityImprovementEvidence::findOrFail($evidenceId);
+        $evidence = QualityImprovementEvidence::findOrFail($evidenceId);
         Storage::disk('local')->assertExists($evidence->file_path);
 
         $this->get("/api/v1/quality-improvements/{$id}/evidences/{$evidenceId}/download")
