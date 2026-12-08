@@ -31,6 +31,7 @@ export default function StandardsPage() {
   const [sourceFilter, setSourceFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [loading, setLoading] = useState(true);
+  const [canManage, setCanManage] = useState(false);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -46,10 +47,12 @@ export default function StandardsPage() {
     setLoading(true);
     setError("");
     try {
-      const [standards, orgs] = await Promise.all([
+      const [standards, orgs, profile] = await Promise.all([
         api<Paginated<Standard>>("/standards?per_page=100"),
         api<Institution[]>("/institutions"),
+        api<{ user: { roles: { permissions: { name: string }[] }[] } }>("/me"),
       ]);
+      setCanManage(profile.user.roles.some(role => role.permissions.some(permission => permission.name === "standards.manage")));
       setItems(standards.data);
       setInstitutions(orgs);
       if (!form.institution_id && orgs.length) {
@@ -169,10 +172,10 @@ export default function StandardsPage() {
             <Link href="/" className="rounded-lg border p-2 text-slate-600 hover:bg-slate-50" aria-label="Kembali ke dashboard"><ArrowLeft size={18}/></Link>
             <div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">SIMUTU STEBIA</p><h1 className="text-xl font-bold">Standar Mutu</h1></div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {canManage && <div className="flex flex-wrap gap-2">
             <button onClick={() => setShowImport(value => !value)} className="flex items-center gap-2 rounded-lg border border-emerald-700 px-3 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"><FileSpreadsheet size={17}/> Impor Excel/CSV</button>
             <button onClick={() => setShowForm(value => !value)} className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"><Plus size={17}/> Tambah Standar</button>
-          </div>
+          </div>}
         </div>
       </header>
 
@@ -181,7 +184,7 @@ export default function StandardsPage() {
 
         {error && <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
-        {showImport && <form onSubmit={submitImport} className="mb-6 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
+        {canManage && showImport && <form onSubmit={submitImport} className="mb-6 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
           <div className="mb-3 flex items-center gap-2"><FileSpreadsheet className="text-emerald-700" size={20}/><h2 className="font-semibold">Impor Standar Mutu secara Massal</h2></div>
           <p className="mb-4 text-sm text-slate-600">Unduh template, isi data menggunakan Microsoft Excel atau aplikasi spreadsheet lain, lalu unggah langsung dalam format Excel (.xlsx). CSV UTF-8 juga tetap didukung sebagai alternatif. Satu baris mewakili satu indikator atau satu pemetaan.</p>
           <div className="grid gap-4 md:grid-cols-2">
@@ -204,7 +207,7 @@ export default function StandardsPage() {
           {importMessage && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{importMessage}</p>}
         </form>}
 
-        {showForm && <form onSubmit={submit} className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
+        {canManage && showForm && <form onSubmit={submit} className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
           <h2 className="mb-4 font-semibold">{editingId ? "Edit Standar" : "Standar Baru"}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="text-sm font-medium">Institusi
@@ -272,8 +275,8 @@ export default function StandardsPage() {
           <div className="border-b px-5 py-4"><h2 className="font-semibold">Daftar Standar</h2><p className="mt-1 text-xs text-slate-500">{visible.length} standar ditampilkan</p></div>
           {loading ? <p className="p-8 text-center text-sm text-slate-500">Memuat data standar...</p> : visible.length ? <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Kode</th><th className="px-5 py-3">Standar</th><th className="px-5 py-3">Sumber</th><th className="px-5 py-3">Kategori</th><th className="px-5 py-3">Indikator</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Tindakan</th></tr></thead>
-              <tbody className="divide-y">{visible.map(item => <tr key={item.id} className="hover:bg-slate-50"><td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-700">{item.code}</td><td className="min-w-64 px-5 py-4"><Link href={`/standards/${item.id}`} className="font-medium text-blue-700 hover:underline">{item.title}</Link><div className="mt-1 text-xs text-slate-500">{item.institution?.name ?? "Institusi"}</div></td><td className="px-5 py-4 text-slate-600">{item.source_type === "sn_dikti" ? "SN Dikti" : item.source_type === "accreditation" ? "BAN-PT/LAM" : "Internal"}</td><td className="px-5 py-4 text-slate-600">{item.category || "—"}</td><td className="px-5 py-4">{item.indicators_count ?? 0}</td><td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.status === "active" ? "bg-green-50 text-green-700" : item.status === "archived" ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-700"}`}>{item.status === "active" ? "Aktif" : item.status === "archived" ? "Arsip" : "Draft"}</span></td><td className="px-5 py-4"><div className="flex gap-2"><button type="button" onClick={() => startEdit(item)} disabled={item.status !== "draft"} title={item.status !== "draft" ? "Standar aktif/arsip perlu proses revisi" : "Edit standar"} className="flex items-center gap-1 rounded-md border px-2 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-40"><Pencil size={13}/> Edit</button><button type="button" onClick={() => void deleteStandard(item)} className="flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"><Trash2 size={13}/> Hapus</button></div></td></tr>)}</tbody>
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Kode</th><th className="px-5 py-3">Standar</th><th className="px-5 py-3">Sumber</th><th className="px-5 py-3">Kategori</th><th className="px-5 py-3">Indikator</th><th className="px-5 py-3">Status</th>{canManage && <th className="px-5 py-3">Tindakan</th>}</tr></thead>
+              <tbody className="divide-y">{visible.map(item => <tr key={item.id} className="hover:bg-slate-50"><td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-700">{item.code}</td><td className="min-w-64 px-5 py-4"><Link href={`/standards/${item.id}`} className="font-medium text-blue-700 hover:underline">{item.title}</Link><div className="mt-1 text-xs text-slate-500">{item.institution?.name ?? "Institusi"}</div></td><td className="px-5 py-4 text-slate-600">{item.source_type === "sn_dikti" ? "SN Dikti" : item.source_type === "accreditation" ? "BAN-PT/LAM" : "Internal"}</td><td className="px-5 py-4 text-slate-600">{item.category || "—"}</td><td className="px-5 py-4">{item.indicators_count ?? 0}</td><td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.status === "active" ? "bg-green-50 text-green-700" : item.status === "archived" ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-700"}`}>{item.status === "active" ? "Aktif" : item.status === "archived" ? "Arsip" : "Draft"}</span></td>{canManage && <td className="px-5 py-4"><div className="flex gap-2"><button type="button" onClick={() => startEdit(item)} disabled={item.status !== "draft"} title={item.status !== "draft" ? "Standar aktif/arsip perlu proses revisi" : "Edit standar"} className="flex items-center gap-1 rounded-md border px-2 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-40"><Pencil size={13}/> Edit</button><button type="button" onClick={() => void deleteStandard(item)} className="flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"><Trash2 size={13}/> Hapus</button></div></td>}</tr>)}</tbody>
             </table>
           </div> : <div className="p-10 text-center"><p className="font-medium text-slate-700">Belum ada standar mutu</p><p className="mt-1 text-sm text-slate-500">Tambahkan standar pertama untuk mulai mengelola indikator mutu.</p></div>}
         </div>
