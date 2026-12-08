@@ -639,6 +639,38 @@ class AmiController extends Controller
         return response()->json(['message' => 'Bukti tindak lanjut berhasil diunggah.', 'data' => $evidence], 201);
     }
 
+    public function destroyFindingEvidence(Request $request, AmiFinding $amiFinding, AmiEvidence $amiEvidence)
+    {
+        $user = $request->user();
+        $this->assertAuditee($user, $amiFinding);
+
+        abort_unless(
+            $amiEvidence->evidenceable_type === AmiFinding::class
+                && (int) $amiEvidence->evidenceable_id === (int) $amiFinding->id,
+            404
+        );
+
+        if (!$this->cycleAllowsFollowupChanges($amiFinding->assignment)) {
+            return response()->json(['message' => 'Periode AMI tidak dapat mengubah bukti tindak lanjut pada status ini.'], 422);
+        }
+
+        if (!in_array($amiFinding->status, ['open', 'in_progress', 'submitted', 'rejected'], true)) {
+            return response()->json(['message' => 'Bukti tindak lanjut tidak dapat dihapus pada status ini.'], 422);
+        }
+
+        abort_unless(
+            $user->hasRole('Super Admin')
+                || (int) $amiEvidence->uploaded_by === (int) $user->id,
+            403,
+            'Anda hanya dapat menghapus bukti tindak lanjut yang Anda unggah.'
+        );
+
+        DB::transaction(fn () => $amiEvidence->delete());
+        $this->deleteStoredEvidence($amiEvidence->file_path, $amiEvidence->storage_disk);
+
+        return response()->json(['message' => 'Bukti tindak lanjut berhasil dihapus.']);
+    }
+
     public function downloadSelfEvaluationEvidenceForAudit(Request $request, SelfEvaluationEvidence $evidence)
     {
         $evidence->load('result.selfEvaluation');

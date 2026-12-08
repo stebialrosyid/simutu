@@ -112,6 +112,7 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('permission:audit.followup')->group(function () {
             Route::post('/ami/findings/{amiFinding}/evidences', [AmiController::class, 'uploadFindingEvidence']);
+            Route::delete('/ami/findings/{amiFinding}/evidences/{amiEvidence}', [AmiController::class, 'destroyFindingEvidence']);
             Route::put('/ami/findings/{amiFinding}/action', [AmiController::class, 'updateFindingAction']);
         });
 
