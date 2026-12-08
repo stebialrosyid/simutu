@@ -60,7 +60,7 @@ class DatabaseSeeder extends Seeder
             ],
             'Auditee' => [
                 'description' => 'Menindaklanjuti temuan audit sesuai ruang lingkup unitnya.',
-                'permissions' => ['dashboard.view', 'self-evaluation.view', 'self-evaluation.manage', 'audit.view', 'audit.followup'],
+                'permissions' => ['dashboard.view', 'standards.view', 'self-evaluation.view', 'self-evaluation.manage', 'audit.view', 'audit.followup'],
             ],
         ];
 
