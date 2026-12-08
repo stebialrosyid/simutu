@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity, Building2, ClipboardCheck, FileText, LayoutDashboard,
-  LogOut, Menu, ShieldCheck, Users, X
+  LogOut, Menu, ShieldCheck, Users, X, Palette
 } from "lucide-react";
 import { api } from "@/lib/api";
 
@@ -19,7 +19,7 @@ const navigation = [
   { label: "Evaluasi Diri", href: "/self-evaluations", icon: ClipboardCheck, permission: "self-evaluation.view" },
   { label: "Audit Mutu Internal", href: "/ami", icon: ShieldCheck, permission: "audit.view" },
   { label: "Temuan & Tindak Lanjut", href: "/ami/findings", icon: Activity, permission: "audit.view" },
-  { label: "Pengguna & Hak Akses", href: "/users", icon: Users, permission: "users.view" },
+  { label: "Pengguna & Hak Akses", href: "/users", icon: Users, permission: "users.view" },\n  { label: "Pengaturan Tampilan", href: "/appearance", icon: Palette, permission: "users.manage" },
 ];
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -51,7 +51,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   }
 
   const permissions = profile.roles.flatMap(role => role.permissions.map(permission => permission.name));
-  const visibleNavigation = navigation.filter(item => permissions.includes(item.permission));
+  const isSuperAdmin = profile.roles.some(role => role.name === "Super Admin");\n  const visibleNavigation = navigation.filter(item => permissions.includes(item.permission) && (item.href !== "/appearance" || isSuperAdmin));
   const roleName = profile.roles.map(role => role.name).join(", ") || "Pengguna";
   const activeItem = [...visibleNavigation].sort((a, b) => b.href.length - a.href.length).find(item => pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/")));
   const pageTitle = activeItem?.label || "Ruang Kerja";
