@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import AppShell from "@/components/app-shell";\nimport AppearanceProvider from "@/components/appearance-provider";
+import AppShell from "@/components/app-shell";
+import AppearanceProvider from "@/components/appearance-provider";
 
 export const metadata: Metadata = {
   title: "SIMUTU STEBIA",
