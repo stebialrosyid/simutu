@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import {
   LayoutDashboard, Building2, Users, ClipboardCheck,
-  FileText, LogOut, Menu, X, ShieldCheck, Activity
+  FileText, LogOut, Menu, X, ShieldCheck, Activity, GraduationCap
 } from "lucide-react";
 
 type CurrentUser = { name: string; roles: { name: string }[] };
