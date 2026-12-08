@@ -21,6 +21,11 @@ use Illuminate\Validation\Rule;
 
 class AmiController extends Controller
 {
+    private function cycleAllowsAuditChanges(AmiAssignment $assignment): bool
+    {
+        return $assignment->cycle()->where('status', 'in_progress')->exists();
+    }
+
     public function options()
     {
         return response()->json([
@@ -278,6 +283,9 @@ class AmiController extends Controller
     public function assessChecklist(Request $request, AmiAssignment $amiAssignment, AmiChecklistItem $item)
     {
         if ($item->ami_assignment_id !== $amiAssignment->id) abort(404);
+        if (!$this->cycleAllowsAuditChanges($amiAssignment)) {
+            return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Perubahan instrumen dikunci.'], 422);
+        }
         if (!in_array($amiAssignment->status, ['assigned', 'in_progress'], true)) {
             return response()->json(['message' => 'Instrumen audit sudah dikirim dan tidak dapat diubah.'], 422);
         }
@@ -296,6 +304,9 @@ class AmiController extends Controller
 
     public function storeFinding(Request $request, AmiAssignment $amiAssignment)
     {
+        if (!$this->cycleAllowsAuditChanges($amiAssignment)) {
+            return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Pencatatan temuan dikunci.'], 422);
+        }
         if (!in_array($amiAssignment->status, ['assigned', 'in_progress'], true)) {
             return response()->json(['message' => 'Temuan hanya dapat ditambahkan saat audit berlangsung.'], 422);
         }
@@ -319,6 +330,9 @@ class AmiController extends Controller
 
     public function updateFindingAction(Request $request, AmiFinding $amiFinding)
     {
+        if (!$this->cycleAllowsAuditChanges($amiFinding->assignment)) {
+            return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Tindak lanjut dikunci.'], 422);
+        }
         if (!in_array($amiFinding->status, ['open', 'in_progress', 'rejected'], true)) {
             return response()->json(['message' => 'Tindak lanjut tidak dapat diubah pada status ini.'], 422);
         }
@@ -335,6 +349,9 @@ class AmiController extends Controller
 
     public function verifyFinding(Request $request, AmiFinding $amiFinding)
     {
+        if (!$this->cycleAllowsAuditChanges($amiFinding->assignment)) {
+            return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Verifikasi temuan dikunci.'], 422);
+        }
         if ($amiFinding->status !== 'submitted') {
             return response()->json(['message' => 'Temuan harus diajukan untuk verifikasi terlebih dahulu.'], 422);
         }
@@ -354,6 +371,9 @@ class AmiController extends Controller
     public function uploadChecklistEvidence(Request $request, AmiAssignment $amiAssignment, AmiChecklistItem $item)
     {
         if ($item->ami_assignment_id !== $amiAssignment->id) abort(404);
+        if (!$this->cycleAllowsAuditChanges($amiAssignment)) {
+            return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Unggah bukti dikunci.'], 422);
+        }
         if (!in_array($amiAssignment->status, ['assigned', 'in_progress'], true)) {
             return response()->json(['message' => 'Bukti instrumen tidak dapat ditambah setelah audit dikirim.'], 422);
         }
@@ -372,6 +392,9 @@ class AmiController extends Controller
 
     public function uploadFindingEvidence(Request $request, AmiFinding $amiFinding)
     {
+        if (!$this->cycleAllowsAuditChanges($amiFinding->assignment)) {
+            return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Unggah bukti tindak lanjut dikunci.'], 422);
+        }
         if (!in_array($amiFinding->status, ['open', 'in_progress', 'rejected'], true)) {
             return response()->json(['message' => 'Bukti tindak lanjut yang sudah diverifikasi tidak dapat diubah.'], 422);
         }
@@ -407,6 +430,9 @@ class AmiController extends Controller
 
     public function submitAssignment(AmiAssignment $amiAssignment)
     {
+        if (!$this->cycleAllowsAuditChanges($amiAssignment)) {
+            return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Pengiriman hasil audit dikunci.'], 422);
+        }
         if ($amiAssignment->checklistItems()->where('assessment_status', 'not_assessed')->exists()) {
             return response()->json(['message' => 'Semua indikator instrumen harus diperiksa sebelum audit dikirim.'], 422);
         }
@@ -419,6 +445,9 @@ class AmiController extends Controller
 
     public function reviewAssignment(Request $request, AmiAssignment $amiAssignment)
     {
+        if (!$this->cycleAllowsAuditChanges($amiAssignment)) {
+            return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Peninjauan hasil audit dikunci.'], 422);
+        }
         if ($amiAssignment->status !== 'submitted') {
             return response()->json(['message' => 'Hanya hasil audit yang sudah dikirim yang dapat ditinjau.'], 422);
         }
