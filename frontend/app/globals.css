@@ -945,7 +945,7 @@ html[data-simutu-theme="apex"] .simutu-loading-mark { background:#2d7882; }
 
 
 /* Printable RTM report */
-.rtm-print-cover,.rtm-print-footer { display:none; }
+.rtm-print-cover,.rtm-print-footer,.rtm-print-signatures { display:none; }
 @media print {
  @page { size:A4; margin:16mm 14mm; }
  body:has(.rtm-print-document) { background:#fff !important; color:#111827 !important; }
@@ -969,7 +969,7 @@ html[data-simutu-theme="apex"] .simutu-loading-mark { background:#2d7882; }
  .rtm-print-document p,.rtm-print-document span { color:#1f2937 !important; font-size:9pt !important; }
  .rtm-print-document .rtm-print-section article { break-inside:avoid; padding:12px 0 !important; }
  .rtm-print-document .rtm-print-section .rounded-full { border:1px solid #cbd5e1 !important; background:#fff !important; }
- .rtm-print-signatures { break-inside:avoid; }
+ .rtm-print-signatures { display:block !important; break-inside:avoid; }
  .rtm-print-footer { display:block !important; margin-top:18px !important; text-align:center; color:#64748b !important; font-size:8pt !important; }
  a { color:#111827 !important; text-decoration:none !important; }
 }
