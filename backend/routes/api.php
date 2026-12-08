@@ -136,7 +136,7 @@ Route::prefix('v1')->group(function () {
             Route::put('/rtm/meetings/{rtmMeeting}/actions/{rtmAction}', [RtmController::class, 'updateAction']);
         });
 
-        Route::middleware('permission:rtm.review')->post('/rtm/meetings/{rtmMeeting}/actions/{rtmAction}/verify', [RtmController::class, 'verifyAction']);
+        Route::middleware('permission:rtm.review')->group(function () {\n            Route::post('/rtm/meetings/{rtmMeeting}/approve', [RtmController::class, 'approveMeeting']);\n            Route::post('/rtm/meetings/{rtmMeeting}/actions/{rtmAction}/verify', [RtmController::class, 'verifyAction']);\n        });
 
         Route::post('/self-evaluations/{selfEvaluation}/review', [SelfEvaluationController::class, 'review'])
             ->middleware('permission:self-evaluation.review');
