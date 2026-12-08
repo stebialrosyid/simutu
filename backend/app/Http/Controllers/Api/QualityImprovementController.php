@@ -33,7 +33,7 @@ class QualityImprovementController extends Controller
                 ]),
             'self_evaluations' => SelfEvaluation::query()->select('id', 'title', 'institution_id')
                 ->latest()->get()->map(fn ($item) => [
-                    'id' => $item->id, 'type' => 'self_evaluation', 'code' => $item->code,
+                    'id' => $item->id, 'type' => 'self_evaluation', 'code' => 'ED-' . $item->id,
                     'title' => $item->title, 'institution_id' => $item->institution_id,
                 ]),
         ]);
