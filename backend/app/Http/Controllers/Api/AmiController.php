@@ -12,6 +12,7 @@ use App\Models\Faculty;
 use App\Models\StudyProgram;
 use App\Models\Unit;
 use App\Models\User;
+use App\Models\SelfEvaluation;
 use App\Models\SelfEvaluationResult;
 use App\Models\SelfEvaluationEvidence;
 use Illuminate\Http\Request;
