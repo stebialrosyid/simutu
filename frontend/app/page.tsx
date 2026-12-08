@@ -50,7 +50,7 @@ export default function Home() {
   useEffect(() => {
     const token = localStorage.getItem("simutu_token");
     if (!token) { router.replace("/login"); return; }
-    api<{user: CurrentUser & {roles: Array<{name: string; permissions: Array<{name: string}>}>}}>("/me").then(result => {
+    api<{user: {name: string; roles: Array<{name: string; permissions: Array<{name: string}>}>}}>("/me").then(result => {
       setCurrentUser({ name: result.user.name, roles: result.user.roles.map(role => ({ name: role.name })) });
       setPermissions(result.user.roles.flatMap(role => role.permissions.map(permission => permission.name)));
     }).catch(() => {});
