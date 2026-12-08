@@ -7,6 +7,8 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class QualityImprovementApiTest extends TestCase
@@ -179,6 +181,46 @@ class QualityImprovementApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.progress_updates.0.progress_percent', 25)
             ->assertJsonPath('data.progress_updates.0.notes', 'Progres awal sudah dicatat.');
+    }
+
+
+    public function test_manager_can_upload_download_and_delete_program_evidence(): void
+    {
+        Storage::fake('local');
+        config(['google_drive.enabled' => false]);
+
+        $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'PM-EV']);
+        $manager = $this->userWithPermissions(['quality-improvement.view', 'quality-improvement.manage'], 'Admin SPMI');
+        $created = $this->actingAs($manager)->postJson('/api/v1/quality-improvements', [
+            'institution_id' => $institution->id,
+            'code' => 'PM-EVIDENCE-001',
+            'title' => 'Program dengan bukti',
+            'problem_statement' => 'Dokumen pendukung perlu disimpan.',
+            'improvement_plan' => 'Mengunggah dokumen pendukung.',
+            'source_type' => 'institutional_initiative',
+        ])->assertCreated();
+
+        $id = $created->json('data.id');
+        $upload = $this->post("/api/v1/quality-improvements/{$id}/evidences", [
+            'file' => UploadedFile::fake()->create('laporan.pdf', 12, 'application/pdf'),
+            'description' => 'Laporan pelaksanaan program',
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $evidenceId = $upload->json('data.id');
+        $this->getJson("/api/v1/quality-improvements/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.evidences.0.original_name', 'laporan.pdf');
+
+        $evidence = \\App\\Models\\QualityImprovementEvidence::findOrFail($evidenceId);
+        Storage::disk('local')->assertExists($evidence->file_path);
+
+        $this->get("/api/v1/quality-improvements/{$id}/evidences/{$evidenceId}/download")
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->deleteJson("/api/v1/quality-improvements/{$id}/evidences/{$evidenceId}")
+            ->assertOk();
+        Storage::disk('local')->assertMissing($evidence->file_path);
     }
 
     public function test_evaluated_program_cannot_be_updated(): void
