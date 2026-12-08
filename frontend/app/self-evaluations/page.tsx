@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 
 type Institution = { id: number; name: string };
 type ScopeOption = { id: number; name: string; institution_id?: number; faculty_id?: number; faculty?: { name: string } };
-type ScopeOptions = { institutions: Institution[]; faculties: ScopeOption[]; study_programs: ScopeOption[]; units: ScopeOption[] };
+type ScopeOptions = { institutions: Institution[]; faculties: ScopeOption[]; study_programs: ScopeOption[]; units: ScopeOption[]; allowed_scope_types: string[] };
 type CurrentUser = { roles: { permissions: { name: string }[] }[] };
 type Evaluation = {
   id: number;
@@ -51,14 +51,14 @@ const statusLabel: Record<string, string> = {
 export default function SelfEvaluationsPage() {
   const router = useRouter();
   const [items, setItems] = useState<Evaluation[]>([]);
-  const [scopeOptions, setScopeOptions] = useState<ScopeOptions>({ institutions: [], faculties: [], study_programs: [], units: [] });
+  const [scopeOptions, setScopeOptions] = useState<ScopeOptions>({ institutions: [], faculties: [], study_programs: [], units: [], allowed_scope_types: [] });
   const [canManage, setCanManage] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ institution_id: "", scope_type: "institution", scope_id: "", title: "", period_start: "", period_end: "" });
+  const [form, setForm] = useState({ institution_id: "", scope_type: scopeOptions.allowed_scope_types[0] ?? "institution", scope_id: "", title: "", period_start: "", period_end: "" });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,8 +72,8 @@ export default function SelfEvaluationsPage() {
       setItems(evaluations.data);
       setScopeOptions(options);
       setCanManage(me.user.roles.some(role => role.permissions.some(permission => permission.name === "self-evaluation.manage")));
-      if (!form.institution_id && options.institutions.length) {
-        setForm(current => ({ ...current, institution_id: String(options.institutions[0].id) }));
+      if (options.institutions.length) {
+        setForm(current => ({ ...current, institution_id: current.institution_id || String(options.institutions[0].id), scope_type: options.allowed_scope_types.includes(current.scope_type) ? current.scope_type : (options.allowed_scope_types[0] ?? "institution") }));
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : "Gagal memuat evaluasi diri.";
@@ -158,7 +158,7 @@ export default function SelfEvaluationsPage() {
             </label>
             <label className="text-sm font-medium">Lingkup evaluasi
               <select required value={form.scope_type} onChange={e => setForm({ ...form, scope_type: e.target.value, scope_id: "" })} className="mt-1 w-full rounded-lg border p-2.5">
-                <option value="institution">Institusi</option><option value="faculty">Fakultas</option><option value="study_program">Program Studi</option><option value="unit">Unit Kerja</option>
+                {scopeOptions.allowed_scope_types.map(type => <option key={type} value={type}>{type === "institution" ? "Institusi" : type === "faculty" ? "Fakultas" : type === "study_program" ? "Program Studi" : "Unit Kerja"}</option>)}
               </select>
             </label>
             {form.scope_type !== "institution" && <label className="text-sm font-medium md:col-span-2">Pilih {form.scope_type === "faculty" ? "fakultas" : form.scope_type === "study_program" ? "program studi" : "unit kerja"}
