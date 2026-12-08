@@ -30,6 +30,7 @@ class QualityImprovementProgram extends Model
     public function indicator(): BelongsTo { return $this->belongsTo(StandardIndicator::class, 'standard_indicator_id'); }
     public function responsible(): BelongsTo { return $this->belongsTo(User::class, 'responsible_user_id'); }
     public function progressUpdates() { return $this->hasMany(QualityImprovementProgressUpdate::class, 'program_id')->with('creator:id,name')->orderByDesc('progress_date')->orderByDesc('id'); }
+    public function evidences() { return $this->hasMany(QualityImprovementEvidence::class, 'program_id')->with('uploader:id,name')->latest(); }
     public function evaluator(): BelongsTo { return $this->belongsTo(User::class, 'evaluated_by'); }
     public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
 }
