@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SelfEvaluation;
 use App\Models\SelfEvaluationEvidence;
 use App\Models\SelfEvaluationResult;
+use App\Models\StandardIndicator;
 use App\Models\Faculty;
 use App\Models\StudyProgram;
 use App\Models\Unit;
@@ -285,6 +286,19 @@ class SelfEvaluationController extends Controller
             'weaknesses' => ['nullable', 'string'],
             'follow_up_plan' => ['nullable', 'string'],
         ]);
+
+        $indicatorBelongsToInstitution = StandardIndicator::whereKey($data['standard_indicator_id'])
+            ->whereHas('standard', fn ($q) => $q->where('institution_id', $selfEvaluation->institution_id))
+            ->exists();
+        abort_unless($indicatorBelongsToInstitution, 422, 'Indikator standar tidak termasuk dalam institusi evaluasi ini.');
+
+        if (!empty($data['unit_id'])) {
+            $unitBelongsToInstitution = Unit::where('institution_id', $selfEvaluation->institution_id)->whereKey($data['unit_id'])->exists();
+            abort_unless($unitBelongsToInstitution, 422, 'Unit kerja tidak termasuk dalam institusi evaluasi ini.');
+            if ($selfEvaluation->scope_type === 'unit') {
+                abort_unless((int) $selfEvaluation->scope_id === (int) $data['unit_id'], 422, 'Penilaian harus menggunakan unit kerja yang menjadi lingkup evaluasi.');
+            }
+        }
 
         $result = SelfEvaluationResult::updateOrCreate(
             [
