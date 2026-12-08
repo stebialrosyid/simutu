@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import {
-  LayoutDashboard, Building2, GraduationCap, Users, ClipboardCheck,
-  FileText, Settings, LogOut, Menu, X, ShieldCheck, Activity
+  LayoutDashboard, Building2, Users, ClipboardCheck,
+  FileText, LogOut, Menu, X, ShieldCheck, Activity
 } from "lucide-react";
 
 type CurrentUser = { name: string; roles: { name: string }[] };
@@ -33,10 +33,6 @@ const menu = [
   ["Evaluasi Diri", ClipboardCheck, "/self-evaluations", "self-evaluation.view"],
   ["Audit Mutu Internal", ClipboardCheck, "/ami", "audit.view"],
   ["Temuan & Tindak Lanjut", FileText, "/ami/findings", "audit.view"],
-  ["RTM", Users, null, null],
-  ["Monitoring PPEPP", GraduationCap, null, null],
-  ["Laporan", FileText, null, "reports.view"],
-  ["Pengaturan", Settings, null, null],
   ["Pengguna & Hak Akses", Users, "/users", "users.view"],
 ] as const;
 
@@ -155,8 +151,8 @@ export default function Home() {
                   <div key={item} className="simutu-ppepp-step"><div className="simutu-ppepp-number">0{i + 1} / PPEPP</div><div className="simutu-ppepp-name">{item}</div></div>
                 ))}
               </div>
-              <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs leading-6 text-blue-800">
-                Fondasi siklus mutu telah disiapkan. Modul operasional akan terus disempurnakan secara bertahap.
+              <div className="mt-5 rounded-lg border border-[#e3eae1] bg-[#f6f8f5] px-4 py-3 text-xs leading-6 text-[#657568]">
+                Siklus PPEPP menjadi kerangka pelaksanaan penjaminan mutu secara berkelanjutan di lingkungan STEBIA.
               </div>
             </div>
 
@@ -167,7 +163,7 @@ export default function Home() {
                   ? <p className="text-xs text-slate-400 leading-6 mt-3">Riwayat aktivitas hanya tersedia untuk Super Admin.</p>
                   : data?.recent_activity?.length
                     ? data.recent_activity.map((a, i) => <div key={i} className="simutu-activity-item"><div className="flex gap-3"><span className="simutu-activity-dot" /><div><div className="simutu-activity-title">{a.action}</div><div className="simutu-activity-meta">{a.user_name || "Sistem"} · {a.entity_type || "Aktivitas"}</div></div></div></div>)
-                    : <p className="text-xs text-slate-400 leading-6 mt-3">{loading ? "Memuat aktivitas..." : "Belum ada aktivitas tercatat."}</p>}
+                    : <div className="mt-4 rounded-lg border border-dashed border-[#e2e8e0] bg-[#fafbf9] px-4 py-7 text-center"><div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-[#edf3eb] text-[#66816a]"><Activity size={18}/></div><p className="text-xs font-semibold text-[#58685c]">{loading ? "Memuat aktivitas..." : "Belum ada aktivitas tercatat"}</p><p className="mt-1 text-[11px] leading-5 text-[#929b93]">Aktivitas pengguna akan muncul di sini setelah tercatat dalam sistem.</p></div>}
               </div>
             </div>
           </section>
