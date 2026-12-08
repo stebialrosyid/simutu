@@ -132,6 +132,8 @@ class SelfEvaluationController extends Controller
         } else {
             $childProgramIds = $facultyIds ? StudyProgram::whereIn('faculty_id', $facultyIds)->pluck('id')->all() : [];
             $programIds = array_values(array_unique([...$programIds, ...$childProgramIds]));
+            $programFacultyIds = $programIds ? StudyProgram::whereIn('id', $programIds)->pluck('faculty_id')->all() : [];
+            $facultyIds = array_values(array_unique([...$facultyIds, ...$programFacultyIds]));
             $faculties = Faculty::whereIn('id', $facultyIds)->orderBy('name')->get(['id', 'institution_id', 'name']);
             $programs = StudyProgram::whereIn('id', $programIds)->with('faculty:id,name')->orderBy('name')->get(['id', 'faculty_id', 'name']);
             $units = Unit::whereIn('id', $unitIds)->orderBy('name')->get(['id', 'institution_id', 'name']);
@@ -150,7 +152,7 @@ class SelfEvaluationController extends Controller
     public function index(Request $request)
     {
         $query = SelfEvaluation::query()
-            ->with(['institution:id,name', 'academicYear:id,name', 'creator:id,name'])
+            ->with(['institution:id,name', 'academicYear:id,name', 'creator:id,name', 'faculty:id,name', 'studyProgram:id,name', 'scopeUnit:id,name'])
             ->withCount('results')
             ->latest();
 
@@ -196,6 +198,9 @@ class SelfEvaluationController extends Controller
             'institution:id,name',
             'academicYear:id,name',
             'creator:id,name',
+            'faculty:id,name',
+            'studyProgram:id,name',
+            'scopeUnit:id,name',
             'reviewer:id,name',
             'results.indicator.standard:id,code,title',
             'results.unit:id,code,name',
@@ -211,7 +216,7 @@ class SelfEvaluationController extends Controller
         $data = $request->validate([
             'institution_id' => ['sometimes', 'required', 'exists:institutions,id'],
             'scope_type' => ['sometimes', 'required', Rule::in(['institution', 'faculty', 'study_program', 'unit'])],
-            'scope_id' => ['nullable', 'integer', 'min:1', 'required_unless:scope_type,institution'],
+            'scope_id' => ['nullable', 'integer', 'min:1'],
             'title' => ['sometimes', 'required', 'string', 'max:200'],
             'period_start' => ['sometimes', 'required', 'date'],
             'period_end' => ['sometimes', 'required', 'date'],
