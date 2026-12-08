@@ -7,7 +7,7 @@ import { ArrowLeft, ClipboardCheck, Plus, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 
 type Cycle = { id:number; code:string; title:string; academic_year:string|null; period_start:string; period_end:string; status:string; assignments_count:number; institution?:{name:string}; creator?:{name:string} };
-type Page<T> = { data:T[]; total:number };
+type Page<T> = { data:T[]; total:number };\ntype Me={user:{roles:Array<{permissions:Array<{name:string}>}>}};
 const labels:Record<string,string> = {draft:"Draft",planned:"Terencana",in_progress:"Berlangsung",completed:"Selesai",closed:"Ditutup"};
 const date = (v:string) => new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"long",year:"numeric"}).format(new Date(v));
 
@@ -15,7 +15,7 @@ export default function AmiPage() {
   const router=useRouter();
   const [cycles,setCycles]=useState<Cycle[]>([]);
   const [institutions,setInstitutions]=useState<{id:number;name:string}[]>([]);
-  const [show,setShow]=useState(false);
+  const [show,setShow]=useState(false);\n  const [canManage,setCanManage]=useState(false);
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
@@ -46,13 +46,13 @@ export default function AmiPage() {
   return <main className="min-h-screen bg-slate-50">
     <header className="border-b bg-white px-5 py-4"><div className="mx-auto flex max-w-6xl items-center justify-between">
       <div className="flex items-center gap-3"><Link href="/" className="rounded-lg border p-2 text-slate-600"><ArrowLeft size={18}/></Link><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">SIMUTU STEBIA</p><h1 className="text-xl font-bold">Audit Mutu Internal</h1></div></div>
-      <button onClick={()=>setShow(v=>!v)} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white"><Plus size={17}/> Buat Periode AMI</button>
+      {canManage&&<button onClick={()=>setShow(v=>!v)} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white"><Plus size={17}/> Buat Periode AMI</button>}
     </div></header>
     <div className="mx-auto max-w-6xl p-5 md:p-8">
       <p className="mb-6 text-sm text-slate-600">Rencanakan audit, tetapkan auditor dan auditee, periksa indikator standar, catat temuan, serta pantau tindak lanjut perbaikan.</p>
       {error&&<div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
       {notice&&<div role="status" className="mb-4 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">{notice}</div>}
-      {show&&<form onSubmit={save} className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
+      {show&&canManage&&<form onSubmit={save} className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
         <h2 className="mb-4 font-semibold">Periode Audit Baru</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm font-medium md:col-span-2">Institusi<select required value={form.institution_id} onChange={e=>setForm({...form,institution_id:e.target.value})} className="mt-1 w-full rounded-lg border p-2.5"><option value="">Pilih institusi</option>{institutions.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
