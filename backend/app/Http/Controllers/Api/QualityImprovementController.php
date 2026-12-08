@@ -79,7 +79,7 @@ class QualityImprovementController extends Controller
     public function update(Request $request, QualityImprovementProgram $program)
     {
         abort_unless(in_array($program->status, ['proposed', 'approved', 'in_progress'], true), 422, 'Program yang sudah selesai dievaluasi atau dibatalkan tidak dapat diubah.');
-        $data = $this->validatedData($request, true);
+        $data = $this->validatedData($request, true, $program->id);
         $this->validateSource($data);
         $this->validateIndicator($data);
         $program->update($data);
@@ -135,12 +135,12 @@ class QualityImprovementController extends Controller
         return response()->json(['data' => $program->fresh()->load('evaluator:id,name')]);
     }
 
-    private function validatedData(Request $request, bool $partial = false): array
+    private function validatedData(Request $request, bool $partial = false, ?int $ignoreId = null): array
     {
         $required = $partial ? 'sometimes' : 'required';
         return $request->validate([
             'institution_id' => [$required, 'integer', 'exists:institutions,id'],
-            'code' => [$required, 'string', 'max:50'],
+            'code' => [$required, 'string', 'max:50', Rule::unique('quality_improvement_programs')->where('institution_id', $request->input('institution_id'))->ignore($ignoreId)],
             'title' => [$required, 'string', 'max:200'],
             'problem_statement' => [$required, 'string'],
             'improvement_plan' => [$required, 'string'],
@@ -186,5 +186,8 @@ class QualityImprovementController extends Controller
         if (empty($data['standard_indicator_id'])) return;
         $indicator = StandardIndicator::with('standard')->findOrFail($data['standard_indicator_id']);
         abort_unless(empty($data['standard_id']) || (int) $indicator->standard_id === (int) $data['standard_id'], 422, 'Indikator harus berasal dari standar yang dipilih.');
+        if (!empty($data['institution_id'])) {
+            abort_unless((int) $indicator->standard?->institution_id === (int) $data['institution_id'], 422, 'Standar indikator harus berasal dari institusi yang dipilih.');
+        }
     }
 }
