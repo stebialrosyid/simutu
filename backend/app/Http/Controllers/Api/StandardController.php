@@ -122,6 +122,15 @@ class StandardController extends Controller
 
         abort_if($hasEvaluationResults, 422, 'Standar tidak dapat dihapus karena indikatornya sudah digunakan dalam Evaluasi Diri. Ubah status menjadi Arsip.');
 
+        $hasAmiChecklist = DB::table('ami_checklist_items')
+            ->where(function ($query) use ($standard) {
+                $query->whereIn('standard_version_id', $standard->versions()->select('id'))
+                    ->orWhereIn('standard_indicator_id', $standard->indicators()->select('id'));
+            })
+            ->exists();
+
+        abort_if($hasAmiChecklist, 422, 'Standar tidak dapat dihapus karena versi atau indikatornya sudah digunakan dalam instrumen Audit Mutu Internal. Ubah status menjadi Arsip agar riwayat audit tetap terjaga.');
+
         DB::transaction(function () use ($standard) {
             $standard->indicators()->each(function (StandardIndicator $indicator) {
                 $indicator->mappings()->delete();
