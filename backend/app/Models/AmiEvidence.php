@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class AmiEvidence extends Model
 {
+    protected $table = 'ami_evidences';
+
     protected $fillable = ['file_path', 'original_name', 'mime_type', 'file_size', 'description', 'uploaded_by'];
 
     public function evidenceable(): MorphTo { return $this->morphTo(); }
