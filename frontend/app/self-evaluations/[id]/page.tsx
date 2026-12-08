@@ -76,15 +76,21 @@ export default function SelfEvaluationDetailPage() {
     setLoading(true);
     setError("");
     try {
-      const [record, standardData, me] = await Promise.all([
+      const [record, me] = await Promise.all([
         api<Evaluation>(`/self-evaluations/${id}`),
-        api<{ data: Standard[] }>("/standards?per_page=100"),
         api<{ user: CurrentUser }>("/me"),
       ]);
+      const permissions = me.user.roles.flatMap(role => role.permissions.map(permission => permission.name));
+      const mayManage = permissions.includes("self-evaluation.manage");
       setEvaluation(record);
-      setStandards(standardData.data);
-      setCanManage(me.user.roles.some(role => role.permissions.some(permission => permission.name === "self-evaluation.manage")));
-      setCanReview(me.user.roles.some(role => role.permissions.some(permission => permission.name === "self-evaluation.review")));
+      setCanManage(mayManage);
+      setCanReview(permissions.includes("self-evaluation.review"));
+      if (mayManage) {
+        const standardData = await api<{ data: Standard[] }>("/standards?per_page=100");
+        setStandards(standardData.data);
+      } else {
+        setStandards([]);
+      }
     } catch (e) {
       const message = e instanceof Error ? e.message : "Gagal memuat detail evaluasi.";
       setError(message);
