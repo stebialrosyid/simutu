@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity, Building2, CalendarDays, ClipboardCheck, FileText, LayoutDashboard,
-  LogOut, Menu, ShieldCheck, Users, X, Palette
+  LogOut, Menu, ShieldCheck, Users, X, Palette, TrendingUp
 } from "lucide-react";
 import { api } from "@/lib/api";
 
@@ -19,7 +19,7 @@ const navigation = [
   { label: "Evaluasi Diri", href: "/self-evaluations", icon: ClipboardCheck, permission: "self-evaluation.view" },
   { label: "Audit Mutu Internal", href: "/ami", icon: ShieldCheck, permission: "audit.view" },
   { label: "Temuan & Tindak Lanjut", href: "/ami/findings", icon: Activity, permission: "audit.view" },
-  { label: "Rapat Tinjauan Manajemen", href: "/rtm", icon: CalendarDays, permission: "rtm.view" },
+  { label: "Rapat Tinjauan Manajemen", href: "/rtm", icon: CalendarDays, permission: "rtm.view" },\n  { label: "Peningkatan Mutu", href: "/quality-improvements", icon: TrendingUp, permission: "quality-improvement.view" },
   { label: "Pengguna & Hak Akses", href: "/users", icon: Users, permission: "users.view" },
   { label: "Pengaturan Tampilan", href: "/appearance", icon: Palette, permission: "users.manage" },
 ];
