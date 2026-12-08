@@ -140,7 +140,7 @@ export default function SelfEvaluationsPage() {
             <Link href="/" className="rounded-lg border p-2 text-slate-600 hover:bg-slate-50" aria-label="Kembali ke dashboard"><ArrowLeft size={18}/></Link>
             <div><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">SIMUTU STEBIA</p><h1 className="text-xl font-bold">Evaluasi Diri</h1></div>
           </div>
-          {canManage && <button onClick={() => { setEditingId(null); setForm(current => ({ ...current, scope_type: "institution", scope_id: "", title: "", period_start: "", period_end: "" })); setShowForm(value => !value); }} className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"><Plus size={17}/> Buat Evaluasi</button>}
+          {canManage && <button onClick={() => { setEditingId(null); setForm(current => ({ ...current, scope_type: scopeOptions.allowed_scope_types[0] ?? "institution", scope_id: "", title: "", period_start: "", period_end: "" })); setShowForm(value => !value); }} className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"><Plus size={17}/> Buat Evaluasi</button>}
         </div>
       </header>
 
