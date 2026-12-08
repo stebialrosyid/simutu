@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\SelfEvaluationController;
+use App\Http\Controllers\Api\AmiController;
 
 Route::prefix('v1')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
