@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import {
-  LayoutDashboard, Building2, Users, ClipboardCheck,
+  LayoutDashboard, Building2, Users, ClipboardCheck, CalendarCheck,
   FileText, LogOut, Menu, X, ShieldCheck, Activity, GraduationCap, Palette
 } from "lucide-react";
 
@@ -24,6 +24,7 @@ const menuPermissions: Record<string, string> = {
   "Temuan & Tindak Lanjut": "audit.view",
   "Pengguna & Hak Akses": "users.view",
   "Laporan": "reports.view",
+  "Rapat Tinjauan Manajemen": "rtm.view",
 };
 
 const menu = [
@@ -33,6 +34,7 @@ const menu = [
   ["Evaluasi Diri", ClipboardCheck, "/self-evaluations", "self-evaluation.view"],
   ["Audit Mutu Internal", ClipboardCheck, "/ami", "audit.view"],
   ["Temuan & Tindak Lanjut", FileText, "/ami/findings", "audit.view"],
+  ["Rapat Tinjauan Manajemen", CalendarCheck, "/rtm", "rtm.view"],
   ["Pengguna & Hak Akses", Users, "/users", "users.view"],
   ["Pengaturan Tampilan", Palette, "/appearance", "users.manage"],
 ] as const;

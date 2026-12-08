@@ -31,6 +31,9 @@ class DatabaseSeeder extends Seeder
             'audit.perform' => 'Melaksanakan pemeriksaan instrumen audit',
             'audit.followup' => 'Mengelola tindak lanjut temuan audit',
             'audit.review' => 'Meninjau hasil audit dan memverifikasi tindak lanjut',
+            'rtm.view' => 'Melihat Rapat Tinjauan Manajemen',
+            'rtm.manage' => 'Mengelola rapat dan keputusan RTM',
+            'rtm.review' => 'Mengesahkan rapat dan memverifikasi tindak lanjut RTM',
             'users.view' => 'Melihat akun dan peran pengguna',
             'users.manage' => 'Mengelola akun dan peran pengguna',
             'reports.view' => 'Melihat laporan',
@@ -48,7 +51,7 @@ class DatabaseSeeder extends Seeder
             ],
             'Admin SPMI' => [
                 'description' => 'Mengelola kegiatan penjaminan mutu dan administrasi AMI.',
-                'permissions' => ['dashboard.view', 'master-data.view', 'standards.view', 'self-evaluation.view', 'self-evaluation.manage', 'self-evaluation.review', 'audit.view', 'audit.manage', 'reports.view'],
+                'permissions' => ['dashboard.view', 'master-data.view', 'standards.view', 'self-evaluation.view', 'self-evaluation.manage', 'self-evaluation.review', 'audit.view', 'audit.manage', 'reports.view', 'rtm.view', 'rtm.manage', 'rtm.review'],
             ],
             'Auditor' => [
                 'description' => 'Melaksanakan audit sesuai penugasan yang diberikan.',
@@ -56,7 +59,7 @@ class DatabaseSeeder extends Seeder
             ],
             'Reviewer' => [
                 'description' => 'Meninjau hasil audit dan memverifikasi tindak lanjut.',
-                'permissions' => ['dashboard.view', 'self-evaluation.view', 'self-evaluation.review', 'audit.view', 'audit.review', 'reports.view'],
+                'permissions' => ['dashboard.view', 'self-evaluation.view', 'self-evaluation.review', 'audit.view', 'audit.review', 'reports.view', 'rtm.view', 'rtm.review'],
             ],
             'Auditee' => [
                 'description' => 'Menindaklanjuti temuan audit sesuai ruang lingkup unitnya.',

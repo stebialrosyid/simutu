@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\SelfEvaluationController;
 use App\Http\Controllers\Api\AmiController;
+use App\Http\Controllers\Api\RtmController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\AppearanceController;
 
@@ -119,6 +120,25 @@ Route::prefix('v1')->group(function () {
         Route::middleware('permission:audit.review')->group(function () {
             Route::post('/ami/assignments/{amiAssignment}/review', [AmiController::class, 'reviewAssignment']);
             Route::post('/ami/findings/{amiFinding}/verify', [AmiController::class, 'verifyFinding']);
+        });
+
+        Route::middleware('permission:rtm.view')->group(function () {
+            Route::get('/rtm/options', [RtmController::class, 'options']);
+            Route::get('/rtm/meetings', [RtmController::class, 'index']);
+            Route::get('/rtm/meetings/{rtmMeeting}', [RtmController::class, 'show']);
+        });
+
+        Route::middleware('permission:rtm.manage')->group(function () {
+            Route::post('/rtm/meetings', [RtmController::class, 'store']);
+            Route::put('/rtm/meetings/{rtmMeeting}', [RtmController::class, 'update']);
+            Route::patch('/rtm/meetings/{rtmMeeting}/status', [RtmController::class, 'changeStatus']);
+            Route::post('/rtm/meetings/{rtmMeeting}/actions', [RtmController::class, 'storeAction']);
+            Route::put('/rtm/meetings/{rtmMeeting}/actions/{rtmAction}', [RtmController::class, 'updateAction']);
+        });
+
+        Route::middleware('permission:rtm.review')->group(function () {
+            Route::post('/rtm/meetings/{rtmMeeting}/approve', [RtmController::class, 'approveMeeting']);
+            Route::post('/rtm/meetings/{rtmMeeting}/actions/{rtmAction}/verify', [RtmController::class, 'verifyAction']);
         });
 
         Route::post('/self-evaluations/{selfEvaluation}/review', [SelfEvaluationController::class, 'review'])
