@@ -12,6 +12,16 @@ type DashboardData = {
   note: string;
 };
 
+const menuPermissions:Record<string,string> = {
+  "Master Data":"master-data.view",
+  "Standar Mutu":"standards.view",
+  "Evaluasi Diri":"self-evaluation.view",
+  "Audit Mutu Internal":"audit.view",
+  "Temuan & Tindak Lanjut":"audit.view",
+  "Pengguna & Hak Akses":"users.view",
+  "Laporan":"reports.view",
+};
+
 const menu = [
   ["Dashboard", LayoutDashboard],
   ["Master Data", Building2],
@@ -62,7 +72,7 @@ export default function Home() {
       <aside className={`${mobileMenu ? "block" : "hidden"} md:flex w-full md:w-64 bg-slate-950 text-white p-5 flex-col`}>
         <div className="mb-8"><div className="text-2xl font-bold tracking-wide">SIMUTU</div><div className="text-xs text-slate-400 mt-1">STEBIA · Penjaminan Mutu</div></div>
         <nav className="space-y-1 flex-1">
-          {menu.filter(([label]) => label !== "Pengguna & Hak Akses" || permissions.includes("users.view")).map(([label, Icon], i) => label === "Master Data" ? <a key={label} href="/master-data" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : label === "Standar Mutu" ? <a key={label} href="/standards" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : label === "Evaluasi Diri" ? <a key={label} href="/self-evaluations" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : label === "Audit Mutu Internal" ? <a key={label} href="/ami" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : label === "Temuan & Tindak Lanjut" ? <a key={label} href="/ami/findings" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : label === "Pengguna & Hak Akses" ? <a key={label} href="/users" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : <div key={label} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${i === 0 ? "bg-blue-600 text-white" : "text-slate-300"}`}><Icon size={17}/>{label}</div>)}
+          {menu.filter(([label]) => !menuPermissions[label] || permissions.includes(menuPermissions[label])).map(([label, Icon], i) => label === "Master Data" ? <a key={label} href="/master-data" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : label === "Standar Mutu" ? <a key={label} href="/standards" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : label === "Evaluasi Diri" ? <a key={label} href="/self-evaluations" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : label === "Audit Mutu Internal" ? <a key={label} href="/ami" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : label === "Temuan & Tindak Lanjut" ? <a key={label} href="/ami/findings" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : label === "Pengguna & Hak Akses" ? <a key={label} href="/users" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"><Icon size={17}/>{label}</a> : <div key={label} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${i === 0 ? "bg-blue-600 text-white" : "text-slate-300"}`}><Icon size={17}/>{label}</div>)}
         </nav>
         <button onClick={logout} className="flex items-center gap-3 text-sm text-slate-300 hover:text-white py-3"><LogOut size={17}/> Keluar</button>
       </aside>
