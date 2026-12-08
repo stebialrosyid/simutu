@@ -257,7 +257,7 @@ export default function StandardDetailPage() {
       </header>
 
       <div className="mx-auto max-w-6xl p-5 md:p-8">
-        {error && <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+        {error && <div className="mb-5 whitespace-pre-line rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
         {loading ? <div className="rounded-xl border bg-white p-8 text-center text-sm text-slate-500">Memuat detail standar...</div> :
           standard ? <>
             <section className="rounded-2xl border bg-white p-5 shadow-sm md:p-6">
