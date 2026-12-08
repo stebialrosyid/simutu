@@ -109,13 +109,17 @@ class AmiController extends Controller
         if (!$visible) abort(403, 'Anda tidak memiliki akses ke periode AMI ini.');
     }
 
-    public function options()
+    public function options(Request $request)
     {
+        $user = $request->user();
+        $visibleUsers = $this->isAmiAdministrator($user)
+            ? User::where('is_active', true)
+            : User::where('is_active', true)->whereKey($user->id);
         return response()->json([
             'faculties' => Faculty::select('id', 'code', 'name')->orderBy('name')->get(),
             'study_programs' => StudyProgram::select('id', 'faculty_id', 'code', 'name')->with('faculty:id,name')->orderBy('name')->get(),
             'units' => Unit::select('id', 'code', 'name')->orderBy('name')->get(),
-            'users' => User::where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
+            'users' => (clone $visibleUsers)->select('id', 'name')->orderBy('name')->get(),
             'auditors' => User::where('is_active', true)->whereHas('roles', fn ($q) => $q->whereIn('name', ['Auditor', 'Super Admin']))->select('id', 'name')->orderBy('name')->get(),
         ]);
     }
