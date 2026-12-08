@@ -12,7 +12,7 @@ type Finding={id:number;finding_code:string;title:string;status:string};
 type Action={id:number;title:string;decision:string;description:string|null;status:string;due_date:string|null;progress_notes:string|null;responsible?:Person|null;ami_finding?:Finding|null};
 type Meeting={id:number;code:string;title:string;academic_year:string|null;meeting_date:string;location:string|null;status:string;agenda:string|null;minutes:string|null;conclusion:string|null;institution?:{id:number;name:string};creator?:Person;approver?:Person;participants:Participant[];actions:Action[]};
 type Options={users:Person[];findings:{id:number;finding_code:string;title:string;status:string;institution_id:number;scope:string;cycle_code:string}[]};
-type Me={user:{roles:Array<{permissions:Array<{name:string}>}>}};
+type Me={user:{roles:Array<{name:string;permissions:Array<{name:string}>}>}};
 const statusLabel:Record<string,string>={draft:"Draft",scheduled:"Terjadwal",held:"Telah Dilaksanakan",approved:"Disahkan",closed:"Ditutup",planned:"Direncanakan",in_progress:"Dalam Proses",completed:"Selesai",verified:"Terverifikasi",cancelled:"Dibatalkan"};
 const date=(v:string|null)=>v?new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"long",year:"numeric"}).format(new Date(v)):"—";
 
@@ -31,7 +31,8 @@ export default function RtmDetailPage(){
    const [m,o,me]=await Promise.all([api<{data:Meeting}>(`/rtm/meetings/${params.id}`),api<Options>("/rtm/options"),api<Me>("/me")]);
    setMeeting(m.data);setMinutes(m.data.minutes||"");setConclusion(m.data.conclusion||"");setOptions(o);
    const permissions=me.user.roles.flatMap(r=>r.permissions.map(p=>p.name));
-   setCanManage(permissions.includes("rtm.manage"));setCanReview(permissions.includes("rtm.review"));
+   const isSuperAdmin=me.user.roles.some(r=>r.name==="Super Admin");
+   setCanManage(isSuperAdmin||permissions.includes("rtm.manage"));setCanReview(isSuperAdmin||permissions.includes("rtm.review"));
   }catch(e){setError(e instanceof Error?e.message:"Gagal memuat rapat RTM.");}
   finally{setLoading(false);}
  },[params.id]);

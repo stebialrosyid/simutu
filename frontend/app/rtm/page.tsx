@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 type Institution={id:number;name:string};
 type Meeting={id:number;code:string;title:string;academic_year:string|null;meeting_date:string;location:string|null;status:string;participants_count:number;actions_count:number;institution?:Institution};
 type Options={institutions:Institution[];users:{id:number;name:string;email:string}[]};
-type Me={user:{roles:Array<{permissions:Array<{name:string}>}>}};
+type Me={user:{roles:Array<{name:string;permissions:Array<{name:string}>}>}};
 const labels:Record<string,string>={draft:"Draft",scheduled:"Terjadwal",held:"Telah Dilaksanakan",approved:"Disahkan",closed:"Ditutup"};
 const date=(v:string)=>new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"long",year:"numeric"}).format(new Date(v));
 
@@ -31,7 +31,8 @@ export default function RtmPage(){
   try{
    const [result,opts,me]=await Promise.all([api<{data:Meeting[]}>("/rtm/meetings?per_page=100"),api<Options>("/rtm/options"),api<Me>("/me")]);
    setMeetings(result.data);setOptions(opts);
-   setCanManage(me.user.roles.some(r=>r.permissions.some(p=>p.name==="rtm.manage")));
+   const isSuperAdmin=me.user.roles.some(r=>r.name==="Super Admin");
+   setCanManage(isSuperAdmin||me.user.roles.some(r=>r.permissions.some(p=>p.name==="rtm.manage")));
    if(!form.institution_id&&opts.institutions.length)setForm(v=>({...v,institution_id:String(opts.institutions[0].id)}));
   }catch(e){const m=e instanceof Error?e.message:"Gagal memuat data RTM.";setError(m);if(m.toLowerCase().includes("unauthenticated"))router.replace("/login");}
   finally{setLoading(false);}
