@@ -40,7 +40,7 @@ export default function RtmDetailPage(){
  async function changeStatus(status:string){
   setSaving(true);setError("");setNotice("");
   try{
-   if(status==="approved"){await api(`/rtm/meetings/${params.id}/approve`,{method:"POST"});}else{await api(`/rtm/meetings/${params.id}/status`,{method:"PATCH",body:JSON.stringify({status,...(status==="held"?{minutes,conclusion}:{})})});}
+   if(status==="approved"){await api(`/rtm/meetings/${params.id}/approve`,{method:"POST"});}else{if(status==="approved"){await api(`/rtm/meetings/${params.id}/approve`,{method:"POST"});}else{await api(`/rtm/meetings/${params.id}/status`,{method:"PATCH",body:JSON.stringify({status,...(status==="held"?{minutes,conclusion}:{})})});}}
    setNotice("Status rapat berhasil diperbarui.");await load();
   }catch(e){setError(e instanceof Error?e.message:"Status rapat gagal diperbarui.");}
   finally{setSaving(false);}
