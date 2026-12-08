@@ -111,7 +111,7 @@ class AmiController extends Controller
                 'good_practices' => $findings->where('finding_type', 'good_practice')->count(),
                 'follow_up_verified' => $findings->where('status', 'verified')->count(),
                 'follow_up_open' => $findings->whereIn('status', ['open', 'in_progress', 'submitted', 'rejected'])->count(),
-                'follow_up_overdue' => $findings->filter(fn ($finding) => $finding->due_date && $finding->due_date->isPast() && !in_array($finding->status, ['verified', 'closed'], true))->count(),
+                'follow_up_overdue' => $findings->filter(fn ($finding) => $finding->due_date && $finding->due_date->lt(today()) && !in_array($finding->status, ['verified', 'closed'], true))->count(),
             ],
             'assignments' => $assignments->map(fn ($assignment) => [
                 'id' => $assignment->id,
