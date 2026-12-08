@@ -518,8 +518,8 @@ class AmiController extends Controller
         if (!$this->cycleAllowsAuditChanges($amiFinding->assignment)) {
             return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Unggah bukti tindak lanjut dikunci.'], 422);
         }
-        if (!in_array($amiFinding->status, ['open', 'in_progress', 'rejected'], true)) {
-            return response()->json(['message' => 'Bukti tindak lanjut yang sudah diverifikasi tidak dapat diubah.'], 422);
+        if (!in_array($amiFinding->status, ['open', 'in_progress', 'submitted', 'rejected'], true)) {
+            return response()->json(['message' => 'Bukti tindak lanjut tidak dapat diubah pada status ini.'], 422);
         }
         $request->validate(['file' => ['required', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png']]);
         $file = $request->file('file');
