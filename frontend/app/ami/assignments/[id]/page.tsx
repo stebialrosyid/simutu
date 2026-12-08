@@ -9,7 +9,7 @@ import { api, downloadFile } from "@/lib/api";
 type Evidence={id:number;original_name:string};
 type Checklist={id:number;standard_code:string;indicator_code:string;indicator_statement:string;assessment_status:string;auditor_notes:string|null;evidence_summary:string|null;evidences?:Evidence[];latest_self_evaluation?:{achievement_status:string;score:string|null;narrative:string|null;self_evaluation?:{id:number;title:string;period_start:string;period_end:string};evidences?:Evidence[]}|null};
 type Finding={id:number;finding_code:string;finding_type:string;title:string;description:string;requirement_reference:string|null;root_cause:string|null;corrective_action:string|null;action_owner_id:number|null;due_date:string|null;status:string;verification_notes:string|null;action_owner?:{name:string};evidences?:Evidence[]};
-type Assignment={id:number;auditee_type:string;status:string;scope_note:string|null;cycle:{id:number;code:string;title:string};faculty?:{name:string};study_program?:{name:string};unit?:{name:string};lead_auditor?:{name:string};auditors:{id:number;name:string}[];checklist_items:Checklist[];findings:Finding[]};
+type Assignment={id:number;auditee_type:string;status:string;scope_note:string|null;cycle:{id:number;code:string;title:string;status:string};faculty?:{name:string};study_program?:{name:string};unit?:{name:string};lead_auditor?:{name:string};auditors:{id:number;name:string}[];checklist_items:Checklist[];findings:Finding[]};
 type Person={id:number;name:string};
 type Data={data:Assignment};
 type Options={users:Person[]};
