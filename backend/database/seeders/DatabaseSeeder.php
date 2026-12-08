@@ -48,7 +48,7 @@ class DatabaseSeeder extends Seeder
             ],
             'Admin SPMI' => [
                 'description' => 'Mengelola kegiatan penjaminan mutu dan administrasi AMI.',
-                'permissions' => ['dashboard.view', 'master-data.view', 'standards.view', 'self-evaluation.view', 'audit.view', 'audit.manage', 'reports.view'],
+                'permissions' => ['dashboard.view', 'master-data.view', 'standards.view', 'self-evaluation.view', 'self-evaluation.manage', 'self-evaluation.review', 'audit.view', 'audit.manage', 'reports.view'],
             ],
             'Auditor' => [
                 'description' => 'Melaksanakan audit sesuai penugasan yang diberikan.',
@@ -56,11 +56,11 @@ class DatabaseSeeder extends Seeder
             ],
             'Reviewer' => [
                 'description' => 'Meninjau hasil audit dan memverifikasi tindak lanjut.',
-                'permissions' => ['dashboard.view', 'audit.view', 'audit.review', 'reports.view'],
+                'permissions' => ['dashboard.view', 'self-evaluation.view', 'self-evaluation.review', 'audit.view', 'audit.review', 'reports.view'],
             ],
             'Auditee' => [
                 'description' => 'Menindaklanjuti temuan audit sesuai ruang lingkup unitnya.',
-                'permissions' => ['dashboard.view', 'audit.view', 'audit.followup'],
+                'permissions' => ['dashboard.view', 'self-evaluation.view', 'self-evaluation.manage', 'audit.view', 'audit.followup'],
             ],
         ];
 
