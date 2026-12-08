@@ -263,7 +263,7 @@ class AmiController extends Controller
             ->whereHas('selfEvaluation', fn ($q) => $q
                 ->where('institution_id', $amiAssignment->cycle->institution_id)
                 ->where('status', 'verified'))
-            ->with('selfEvaluation:id,title,period_start,period_end')
+            ->with(['selfEvaluation:id,title,period_start,period_end', 'evidences:id,self_evaluation_result_id,original_name'])
             ->latest()
             ->get()
             ->groupBy('standard_indicator_id');
