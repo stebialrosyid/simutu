@@ -18,7 +18,7 @@ export default function UsersPage(){
  const router=useRouter();
  const [users,setUsers]=useState<User[]>([]);const [roles,setRoles]=useState<Role[]>([]);
  const [options,setOptions]=useState<Record<string,Option[]>>({});
- const [loading,setLoading]=useState(true);const [show,setShow]=useState(false);
+ const [loading,setLoading]=useState(true);const [show,setShow]=useState(false);const [editingUserId,setEditingUserId]=useState<number|null>(null);
  const [error,setError]=useState("");const [notice,setNotice]=useState("");const [saving,setSaving]=useState(false);
  const [form,setForm]=useState({name:"",email:"",password:"",role_id:""});
  const [scopeType,setScopeType]=useState("study_program");const [scopeId,setScopeId]=useState("");const [scopes,setScopes]=useState<Scope[]>([]);
@@ -41,15 +41,31 @@ export default function UsersPage(){
   if(!scopes.some(s=>s.auditee_type===entry.auditee_type&&s.auditee_id===entry.auditee_id))setScopes(v=>[...v,entry]);
   setScopeId("");
  }
+ function resetForm(){
+  setForm({name:"",email:"",password:"",role_id:""});setScopes([]);setEditingUserId(null);setShow(false);
+ }
+ function editUser(user:User){
+  setEditingUserId(user.id);
+  setForm({name:user.name,email:user.email,password:"",role_id:String(user.roles[0]?.id||"")});
+  setScopes(user.ami_scopes||[]);
+  setShow(true);setError("");setNotice("");
+ }
  async function save(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setSaving(true);setError("");setNotice("");
   try{
    const role=roles.find(r=>String(r.id)===form.role_id);
    if(role?.name==="Auditee"&&!scopes.length)throw new Error("Tambahkan minimal satu ruang lingkup auditee.");
-   await api("/users",{method:"POST",body:JSON.stringify({...form,role_id:Number(form.role_id),scopes})});
-   setNotice("Akun pengguna berhasil dibuat. Sampaikan email dan kata sandi awal secara aman kepada pengguna.");
-   setForm({name:"",email:"",password:"",role_id:""});setScopes([]);setShow(false);await load();
-  }catch(e){setError(e instanceof Error?e.message:"Akun gagal dibuat.");}
+   const payload:{name:string;email:string;role_id:number;scopes:Scope[];password?:string}={name:form.name,email:form.email,role_id:Number(form.role_id),scopes};
+   if(!editingUserId||form.password)payload.password=form.password;
+   if(editingUserId){
+    await api(`/users/${editingUserId}`,{method:"PUT",body:JSON.stringify(payload)});
+    setNotice("Data akun pengguna berhasil diperbarui.");
+   }else{
+    await api("/users",{method:"POST",body:JSON.stringify(payload)});
+    setNotice("Akun pengguna berhasil dibuat. Sampaikan email dan kata sandi awal secara aman kepada pengguna.");
+   }
+   resetForm();await load();
+  }catch(e){setError(e instanceof Error?e.message:"Akun gagal disimpan.");}
   finally{setSaving(false);}
  }
  async function toggleUser(user:User){
@@ -64,11 +80,11 @@ export default function UsersPage(){
    {error&&<div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
    {notice&&<div className="mb-4 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-700">{notice}</div>}
    {show&&<form onSubmit={save} className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
-    <h2 className="mb-4 font-semibold">Buat Akun Pengguna</h2>
+    <h2 className="mb-4 font-semibold">{editingUserId?"Edit Akun Pengguna":"Buat Akun Pengguna"}</h2>
     <div className="grid gap-4 md:grid-cols-2">
      <label className="text-sm font-medium">Nama lengkap<input required maxLength={150} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className="mt-1 w-full rounded-lg border p-2.5"/></label>
      <label className="text-sm font-medium">Email<input required type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} className="mt-1 w-full rounded-lg border p-2.5"/></label>
-     <label className="text-sm font-medium">Kata sandi awal (minimal 12 karakter)<input required type="password" minLength={12} value={form.password} onChange={e=>setForm({...form,password:e.target.value})} className="mt-1 w-full rounded-lg border p-2.5"/></label>
+     <label className="text-sm font-medium">{editingUserId?"Kata sandi baru (kosongkan jika tidak diubah)":"Kata sandi awal (minimal 12 karakter)"}<input required={!editingUserId} type="password" minLength={12} value={form.password} onChange={e=>setForm({...form,password:e.target.value})} className="mt-1 w-full rounded-lg border p-2.5"/></label>
      <label className="text-sm font-medium">Peran<select required value={form.role_id} onChange={e=>{setForm({...form,role_id:e.target.value});setScopes([]);}} className="mt-1 w-full rounded-lg border p-2.5"><option value="">Pilih peran</option>{roles.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
     </div>
     {roles.find(r=>String(r.id)===form.role_id)?.name==="Auditee"&&<section className="mt-5 rounded-xl border bg-slate-50 p-4">
@@ -80,11 +96,11 @@ export default function UsersPage(){
      </div>
      <div className="mt-3 flex flex-wrap gap-2">{scopes.map((s,i)=><button type="button" key={i} onClick={()=>setScopes(v=>v.filter((_,n)=>n!==i))} className="rounded-full bg-blue-100 px-3 py-1 text-xs text-blue-800">{scopeName(s)} ×</button>)}</div>
     </section>}
-    <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={()=>setShow(false)} className="rounded-lg border px-4 py-2 text-sm">Batal</button><button disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving?"Menyimpan...":"Simpan Akun"}</button></div>
+    <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={resetForm} className="rounded-lg border px-4 py-2 text-sm">Batal</button><button disabled={saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving?"Menyimpan...":"Simpan Akun"}</button></div>
    </form>}
    <section className="overflow-hidden rounded-2xl border bg-white shadow-sm">
     <div className="flex items-center justify-between border-b p-5"><div><h2 className="font-semibold">Daftar Pengguna</h2><p className="mt-1 text-xs text-slate-500">{users.length} akun non-Super Admin</p></div><button onClick={()=>void load()} className="rounded-lg border p-2" title="Muat ulang"><RefreshCw size={16}/></button></div>
-    {loading?<p className="p-8 text-center text-sm text-slate-500">Memuat pengguna...</p>:users.length?<div className="divide-y">{users.map(u=><article key={u.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="font-semibold">{u.name}</h3><p className="text-sm text-slate-500">{u.email}</p><div className="mt-2 flex flex-wrap gap-2">{u.roles.map(r=><span key={r.id} className="rounded-full bg-blue-50 px-2.5 py-1 text-xs text-blue-800">{r.name}</span>)}{u.ami_scopes?.map((s,i)=><span key={i} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{scopeName(s)}</span>)}</div></div><div className="flex items-center gap-3"><span className={`rounded-full px-3 py-1 text-xs ${u.is_active?"bg-green-50 text-green-700":"bg-red-50 text-red-700"}`}>{u.is_active?"Aktif":"Nonaktif"}</span><button onClick={()=>void toggleUser(u)} className="rounded-lg border px-3 py-2 text-xs">{u.is_active?"Nonaktifkan":"Aktifkan"}</button></div></article>)}</div>:<p className="p-8 text-center text-sm text-slate-500">Belum ada akun selain Super Admin. Tambahkan pengguna sesuai perannya.</p>}
+    {loading?<p className="p-8 text-center text-sm text-slate-500">Memuat pengguna...</p>:users.length?<div className="divide-y">{users.map(u=><article key={u.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="font-semibold">{u.name}</h3><p className="text-sm text-slate-500">{u.email}</p><div className="mt-2 flex flex-wrap gap-2">{u.roles.map(r=><span key={r.id} className="rounded-full bg-blue-50 px-2.5 py-1 text-xs text-blue-800">{r.name}</span>)}{u.ami_scopes?.map((s,i)=><span key={i} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{scopeName(s)}</span>)}</div></div><div className="flex items-center gap-3"><span className={`rounded-full px-3 py-1 text-xs ${u.is_active?"bg-green-50 text-green-700":"bg-red-50 text-red-700"}`}>{u.is_active?"Aktif":"Nonaktif"}</span><button onClick={()=>editUser(u)} className="rounded-lg border px-3 py-2 text-xs">Edit</button><button onClick={()=>void toggleUser(u)} className="rounded-lg border px-3 py-2 text-xs">{u.is_active?"Nonaktifkan":"Aktifkan"}</button></div></article>)}</div>:<p className="p-8 text-center text-sm text-slate-500">Belum ada akun selain Super Admin. Tambahkan pengguna sesuai perannya.</p>}
    </section>
   </div>
  </main>;
