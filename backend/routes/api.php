@@ -82,6 +82,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/ami/cycles/{amiCycle}/report', [AmiController::class, 'report']);
             Route::get('/ami/assignments/{amiAssignment}', [AmiController::class, 'showAssignment']);
             Route::get('/ami/evidences/{amiEvidence}/download', [AmiController::class, 'downloadEvidence']);
+            Route::get('/ami/self-evaluation-evidences/{evidence}/download', [AmiController::class, 'downloadSelfEvaluationEvidenceForAudit']);
         });
 
         Route::middleware('permission:audit.manage')->group(function () {
