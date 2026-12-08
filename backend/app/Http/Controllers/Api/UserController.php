@@ -114,6 +114,10 @@ class UserController extends Controller
             'is_active' => ['sometimes', 'boolean'],
         ]);
 
+        if (isset($data['is_active']) && !$data['is_active'] && (int) $request->user()->id === (int) $user->id) {
+            return response()->json(['message' => 'Anda tidak dapat menonaktifkan akun yang sedang digunakan.'], 422);
+        }
+
         $role = isset($data['role_id']) ? Role::findOrFail($data['role_id']) : $user->roles()->first();
         if ($role?->name === 'Auditee' && !$request->has('scopes') && !$request->has('role_id')) {
             $scopes = DB::table('user_ami_scopes')->where('user_id', $user->id)->get()->map(fn ($s) => [
