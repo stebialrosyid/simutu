@@ -6,6 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\SelfEvaluation;
 use App\Models\SelfEvaluationEvidence;
 use App\Models\SelfEvaluationResult;
+use App\Models\Faculty;
+use App\Models\StudyProgram;
+use App\Models\Unit;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
@@ -13,12 +17,98 @@ use Illuminate\Validation\Rule;
 
 class SelfEvaluationController extends Controller
 {
+    private function isGlobalManager(User $user): bool
+    {
+        return $user->hasRole('Super Admin') || $user->hasRole('Admin SPMI');
+    }
+
+    private function isGlobalReader(User $user): bool
+    {
+        return $this->isGlobalManager($user) || $user->hasRole('Reviewer');
+    }
+
+    private function userHasScope(User $user, string $type, ?int $id, int $institutionId): bool
+    {
+        if ($this->isGlobalManager($user)) return true;
+        if (!$id && $type !== 'institution') return false;
+
+        $scopes = DB::table('user_ami_scopes')->where('user_id', $user->id)->get();
+        foreach ($scopes as $scope) {
+            if ($scope->auditee_type === 'institution' && (int) $scope->auditee_id === $institutionId) return true;
+            if ($type === 'institution') continue;
+            if ($scope->auditee_type === $type && (int) $scope->auditee_id === (int) $id) return true;
+            if ($scope->auditee_type === 'faculty' && $type === 'study_program') {
+                if (StudyProgram::whereKey($id)->where('faculty_id', $scope->auditee_id)->exists()) return true;
+            }
+        }
+        return false;
+    }
+
+    private function assertEvaluationAccess(Request $request, SelfEvaluation $evaluation, bool $manage = false): void
+    {
+        $user = $request->user();
+        if ($this->isGlobalReader($user)) return;
+        abort_unless($user->hasRole('Auditee'), 403, 'Anda tidak memiliki akses ke evaluasi diri.');
+        abort_unless($this->userHasScope($user, $evaluation->scope_type, $evaluation->scope_id ? (int) $evaluation->scope_id : null, (int) $evaluation->institution_id), 403, 'Evaluasi diri ini berada di luar ruang lingkup akun Anda.');
+        if ($manage) {
+            abort_unless($user->hasPermission('self-evaluation.manage'), 403, 'Anda tidak memiliki hak untuk mengubah evaluasi diri.');
+        }
+    }
+
+    private function validateEvaluationScope(array $data): array
+    {
+        $type = $data['scope_type'] ?? 'institution';
+        $id = $data['scope_id'] ?? null;
+        $institutionId = (int) $data['institution_id'];
+
+        if ($type === 'institution') {
+            $data['scope_type'] = 'institution';
+            $data['scope_id'] = null;
+            return $data;
+        }
+
+        $valid = match ($type) {
+            'faculty' => Faculty::where('institution_id', $institutionId)->whereKey($id)->exists(),
+            'study_program' => StudyProgram::whereHas('faculty', fn ($q) => $q->where('institution_id', $institutionId))->whereKey($id)->exists(),
+            'unit' => Unit::where('institution_id', $institutionId)->whereKey($id)->exists(),
+            default => false,
+        };
+        abort_unless($valid, 422, 'Ruang lingkup evaluasi tidak ditemukan atau bukan bagian dari institusi yang dipilih.');
+
+        $data['scope_type'] = $type;
+        $data['scope_id'] = (int) $id;
+        return $data;
+    }
+
+    private function scopeQueryToUser($query, User $user): void
+    {
+        if ($this->isGlobalReader($user)) return;
+        $scopes = DB::table('user_ami_scopes')->where('user_id', $user->id)->get();
+        $programIdsByFaculty = [];
+        $query->where(function ($outer) use ($scopes, &$programIdsByFaculty) {
+            foreach ($scopes as $scope) {
+                if ($scope->auditee_type === 'institution') {
+                    $outer->orWhere('institution_id', $scope->auditee_id);
+                } elseif ($scope->auditee_type === 'faculty') {
+                    $programIds = StudyProgram::where('faculty_id', $scope->auditee_id)->pluck('id')->all();
+                    $outer->orWhere(function ($q) use ($scope, $programIds) {
+                        $q->where('scope_type', 'faculty')->where('scope_id', $scope->auditee_id);
+                        if ($programIds) $q->orWhere(fn ($p) => $p->where('scope_type', 'study_program')->whereIn('scope_id', $programIds));
+                    });
+                } else {
+                    $outer->orWhere(fn ($q) => $q->where('scope_type', $scope->auditee_type)->where('scope_id', $scope->auditee_id));
+                }
+            }
+        });
+    }
     public function index(Request $request)
     {
         $query = SelfEvaluation::query()
             ->with(['institution:id,name', 'academicYear:id,name', 'creator:id,name'])
             ->withCount('results')
             ->latest();
+
+        $this->scopeQueryToUser($query, $request->user());
 
         if ($request->filled('status')) {
             $request->validate(['status' => [Rule::in(['draft', 'in_progress', 'submitted', 'returned', 'verified', 'closed'])]]);
@@ -37,11 +127,15 @@ class SelfEvaluationController extends Controller
         $data = $request->validate([
             'institution_id' => ['required', 'exists:institutions,id'],
             'academic_year_id' => ['nullable', 'exists:academic_years,id'],
+            'scope_type' => ['nullable', Rule::in(['institution', 'faculty', 'study_program', 'unit'])],
+            'scope_id' => ['nullable', 'integer', 'min:1', 'required_unless:scope_type,institution'],
             'title' => ['required', 'string', 'max:200'],
             'period_start' => ['required', 'date'],
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
         ]);
 
+        $data = $this->validateEvaluationScope($data);
+        abort_unless($this->userHasScope($request->user(), $data['scope_type'], $data['scope_id'], (int) $data['institution_id']), 403, 'Ruang lingkup evaluasi berada di luar kewenangan akun Anda.');
         $data['created_by'] = $request->user()->id;
         $data['status'] = 'draft';
         $evaluation = SelfEvaluation::create($data);
@@ -49,8 +143,9 @@ class SelfEvaluationController extends Controller
         return response()->json($evaluation->load(['institution:id,name', 'creator:id,name']), 201);
     }
 
-    public function show(SelfEvaluation $selfEvaluation)
+    public function show(Request $request, SelfEvaluation $selfEvaluation)
     {
+        $this->assertEvaluationAccess($request, $selfEvaluation);
         return $selfEvaluation->load([
             'institution:id,name',
             'academicYear:id,name',
@@ -64,10 +159,13 @@ class SelfEvaluationController extends Controller
 
     public function update(Request $request, SelfEvaluation $selfEvaluation)
     {
+        $this->assertEvaluationAccess($request, $selfEvaluation, true);
         abort_unless(in_array($selfEvaluation->status, ['draft', 'in_progress', 'returned'], true), 422, 'Evaluasi hanya dapat diubah ketika masih berupa draft, berjalan, atau dikembalikan.');
 
         $data = $request->validate([
             'institution_id' => ['sometimes', 'required', 'exists:institutions,id'],
+            'scope_type' => ['sometimes', 'required', Rule::in(['institution', 'faculty', 'study_program', 'unit'])],
+            'scope_id' => ['nullable', 'integer', 'min:1', 'required_unless:scope_type,institution'],
             'title' => ['sometimes', 'required', 'string', 'max:200'],
             'period_start' => ['sometimes', 'required', 'date'],
             'period_end' => ['sometimes', 'required', 'date'],
@@ -78,13 +176,16 @@ class SelfEvaluationController extends Controller
         $end = $data['period_end'] ?? $selfEvaluation->period_end->toDateString();
         validator(['start' => $start, 'end' => $end], ['end' => ['after_or_equal:start']])->validate();
 
+        $data = $this->validateEvaluationScope([...$selfEvaluation->only(['institution_id', 'scope_type', 'scope_id']), ...$data]);
+        abort_unless($this->userHasScope($request->user(), $data['scope_type'], $data['scope_id'], (int) $data['institution_id']), 403, 'Ruang lingkup evaluasi berada di luar kewenangan akun Anda.');
         $selfEvaluation->update($data);
 
         return $selfEvaluation->fresh()->load('institution:id,name');
     }
 
-    public function destroy(SelfEvaluation $selfEvaluation)
+    public function destroy(Request $request, SelfEvaluation $selfEvaluation)
     {
+        $this->assertEvaluationAccess($request, $selfEvaluation, true);
         abort_unless($selfEvaluation->status === 'draft', 422, 'Hanya evaluasi berstatus Draft yang dapat dihapus.');
 
         $filePaths = $selfEvaluation->results()
@@ -104,6 +205,7 @@ class SelfEvaluationController extends Controller
 
     public function saveResult(Request $request, SelfEvaluation $selfEvaluation)
     {
+        $this->assertEvaluationAccess($request, $selfEvaluation, true);
         abort_unless(in_array($selfEvaluation->status, ['draft', 'in_progress', 'returned'], true), 422, 'Hasil evaluasi tidak dapat diubah pada status saat ini.');
 
         $data = $request->validate([
@@ -129,8 +231,9 @@ class SelfEvaluationController extends Controller
         return response()->json($result->load(['indicator', 'unit', 'evidences']), 201);
     }
 
-    public function destroyResult(SelfEvaluation $selfEvaluation, SelfEvaluationResult $result)
+    public function destroyResult(Request $request, SelfEvaluation $selfEvaluation, SelfEvaluationResult $result)
     {
+        $this->assertEvaluationAccess($request, $selfEvaluation, true);
         abort_unless($result->self_evaluation_id === $selfEvaluation->id, 404);
         abort_unless(in_array($selfEvaluation->status, ['draft', 'in_progress', 'returned'], true), 422, 'Penilaian tidak dapat dihapus pada status evaluasi saat ini.');
 
@@ -147,6 +250,7 @@ class SelfEvaluationController extends Controller
 
     public function uploadEvidence(Request $request, SelfEvaluation $selfEvaluation, SelfEvaluationResult $result)
     {
+        $this->assertEvaluationAccess($request, $selfEvaluation, true);
         abort_unless($result->self_evaluation_id === $selfEvaluation->id, 404);
         abort_unless(in_array($selfEvaluation->status, ['draft', 'in_progress', 'returned'], true), 422, 'Bukti tidak dapat ditambahkan pada status saat ini.');
 
@@ -170,8 +274,9 @@ class SelfEvaluationController extends Controller
         return response()->json($evidence->makeHidden('file_path'), 201);
     }
 
-    public function downloadEvidence(SelfEvaluation $selfEvaluation, SelfEvaluationEvidence $evidence)
+    public function downloadEvidence(Request $request, SelfEvaluation $selfEvaluation, SelfEvaluationEvidence $evidence)
     {
+        $this->assertEvaluationAccess($request, $selfEvaluation);
         abort_unless($evidence->result()->where('self_evaluation_id', $selfEvaluation->id)->exists(), 404);
         abort_unless(Storage::disk('local')->exists($evidence->file_path), 404);
 
@@ -180,6 +285,7 @@ class SelfEvaluationController extends Controller
 
     public function submit(Request $request, SelfEvaluation $selfEvaluation)
     {
+        $this->assertEvaluationAccess($request, $selfEvaluation, true);
         abort_unless(in_array($selfEvaluation->status, ['draft', 'in_progress', 'returned'], true), 422, 'Evaluasi tidak dapat diajukan pada status saat ini.');
         abort_if(!$selfEvaluation->results()->exists(), 422, 'Isi minimal satu hasil evaluasi sebelum mengajukan.');
 
@@ -196,6 +302,8 @@ class SelfEvaluationController extends Controller
 
     public function review(Request $request, SelfEvaluation $selfEvaluation)
     {
+        abort_unless($this->isGlobalReader($request->user()), 403, 'Hanya Admin SPMI, Reviewer, atau Super Admin yang dapat meninjau evaluasi diri.');
+        $this->assertEvaluationAccess($request, $selfEvaluation);
         abort_unless($selfEvaluation->status === 'submitted', 422, 'Hanya evaluasi yang diajukan yang dapat ditinjau.');
         abort_if((int) $selfEvaluation->created_by === (int) $request->user()->id, 403, 'Pembuat evaluasi diri tidak boleh meninjau evaluasinya sendiri.');
 
