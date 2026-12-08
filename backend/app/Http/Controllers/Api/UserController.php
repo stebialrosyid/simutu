@@ -127,6 +127,9 @@ class UserController extends Controller
             $updates = collect($data)->except(['role_id', 'password'])->all();
             if (!empty($data['password'])) $updates['password'] = $data['password'];
             $user->update($updates);
+            if (!empty($data['password']) || (array_key_exists('is_active', $data) && !$data['is_active'])) {
+                $user->tokens()->delete();
+            }
             if (isset($data['role_id'])) $user->roles()->sync([$role->id]);
             DB::table('user_ami_scopes')->where('user_id', $user->id)->delete();
             foreach ($scopes as $scope) {
