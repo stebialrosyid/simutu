@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { LayoutDashboard, Building2, GraduationCap, Users, ClipboardCheck, FileText, Settings, LogOut, Menu } from "lucide-react";
 
+type CurrentUser = { name: string; roles: { name: string }[] };
+
 type DashboardData = {
   institution: { name: string } | null;
   summary: { fakultas: number; program_studi: number; unit_kerja: number; pengguna: number };
@@ -43,11 +45,15 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [permissions, setPermissions] = useState<string[]>([]);
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
 
   useEffect(() => {
     const token = localStorage.getItem("simutu_token");
     if (!token) { router.replace("/login"); return; }
-    api<{user:{roles:Array<{permissions:Array<{name:string}>}>}}>("/me").then(result => setPermissions(result.user.roles.flatMap(role => role.permissions.map(permission => permission.name)))).catch(() => {});
+    api<{user: CurrentUser & {roles: Array<{name: string; permissions: Array<{name: string}>}>}}>("/me").then(result => {
+      setCurrentUser({ name: result.user.name, roles: result.user.roles.map(role => ({ name: role.name })) });
+      setPermissions(result.user.roles.flatMap(role => role.permissions.map(permission => permission.name)));
+    }).catch(() => {});
     api<DashboardData>("/dashboard")
       .then(setData)
       .catch((e: Error) => { setError(e.message); if (e.message.includes("Unauthenticated")) router.replace("/login"); })
@@ -80,7 +86,7 @@ export default function Home() {
       <main className="flex-1 min-w-0">
         <header className="bg-white border-b border-slate-200 px-5 md:px-8 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3"><button className="md:hidden" onClick={() => setMobileMenu(!mobileMenu)}><Menu/></button><div><div className="font-semibold">Dashboard</div><div className="text-xs text-slate-500">Sistem Informasi Penjaminan Mutu Internal</div></div></div>
-          <div className="text-sm text-slate-600">Administrator</div>
+          <div className="text-right"><div className="text-sm font-medium text-slate-700">{currentUser?.name || "Memuat pengguna..."}</div><div className="text-xs text-slate-500">{currentUser?.roles.map(role => role.name).join(", ") || "Memuat peran..."}</div></div>
         </header>
 
         <div className="p-5 md:p-8 max-w-7xl mx-auto">
