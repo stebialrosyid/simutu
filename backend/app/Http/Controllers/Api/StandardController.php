@@ -350,9 +350,9 @@ class StandardController extends Controller
         ]);
 
         $uploaded = $request->file('file');
-        $extension = strtolower($uploaded->getClientOriginalExtension());
+        $isXlsx = str_contains(strtolower((string) $uploaded->getMimeType()), 'spreadsheetml.sheet');
         try {
-            if ($extension === 'xlsx') {
+            if ($isXlsx) {
                 $spreadsheet = IOFactory::load($uploaded->getRealPath());
                 $worksheet = $spreadsheet->getActiveSheet();
                 if ($worksheet->getHighestDataRow() > 2001) {
@@ -528,7 +528,7 @@ class StandardController extends Controller
         ]);
 
         $uploaded = $request->file('file');
-        $extension = strtolower($uploaded->getClientOriginalExtension());
+        $isXlsx = str_contains(strtolower((string) $uploaded->getMimeType()), 'spreadsheetml.sheet');
         $rawRows = [];
 
         if ($extension === 'xlsx') {
