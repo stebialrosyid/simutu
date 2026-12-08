@@ -364,6 +364,22 @@ class SelfEvaluationController extends Controller
         return Storage::disk('local')->download($evidence->file_path, $this->safeEvidenceFilename($evidence->original_name));
     }
 
+    public function destroyEvidence(Request $request, SelfEvaluation $selfEvaluation, SelfEvaluationEvidence $evidence)
+    {
+        $this->assertEvaluationAccess($request, $selfEvaluation, true);
+        abort_unless(in_array($selfEvaluation->status, ['draft', 'in_progress', 'returned'], true), 422, 'Bukti hanya dapat dihapus ketika evaluasi masih dapat diperbaiki.');
+        abort_unless($evidence->result()->where('self_evaluation_id', $selfEvaluation->id)->exists(), 404);
+
+        $filePath = $evidence->file_path;
+        DB::transaction(fn () => $evidence->delete());
+
+        if ($filePath) {
+            Storage::disk('local')->delete($filePath);
+        }
+
+        return response()->json(['message' => 'Bukti pendukung berhasil dihapus.']);
+    }
+
     public function submit(Request $request, SelfEvaluation $selfEvaluation)
     {
         $this->assertEvaluationAccess($request, $selfEvaluation, true);
