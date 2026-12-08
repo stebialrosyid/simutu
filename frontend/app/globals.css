@@ -756,3 +756,61 @@ body { background:var(--ui-bg);color:var(--ui-ink); }
   .simutu-module-content > main.min-h-screen > header > div,
   .simutu-module-content > div.min-h-screen > header > div { align-items:flex-start; }
 }
+
+
+/* Alternate preset: Apex-inspired navy and teal */
+html[data-simutu-theme="apex"] body { background:#f2f5f8; color:#26364a; }
+html[data-simutu-theme="apex"] .simutu-sidebar {
+  background:linear-gradient(180deg,#202e45 0%,#1b293e 55%,#172438 100%);
+  border-right-color:#1a273b;box-shadow:6px 0 24px rgba(24,39,60,.10);
+}
+html[data-simutu-theme="apex"] .simutu-brand-mark { color:#203c50;background:linear-gradient(145deg,#e2f1f1,#c8e4e4); }
+html[data-simutu-theme="apex"] .simutu-nav .simutu-nav-active {
+  background:linear-gradient(100deg,rgba(109,190,190,.22),rgba(109,190,190,.09));
+  box-shadow:inset 3px 0 #78c4c2,0 3px 9px rgba(8,20,35,.12);
+}
+html[data-simutu-theme="apex"] .simutu-topbar { border-bottom-color:#e2e8ef; }
+html[data-simutu-theme="apex"] .simutu-main,
+html[data-simutu-theme="apex"] .simutu-module-content {
+  background:linear-gradient(145deg,#f6f8fb 0%,#eef2f6 100%) !important;
+}
+html[data-simutu-theme="apex"] .simutu-hero {
+  background:
+    radial-gradient(ellipse at 85% 120%,rgba(119,205,201,.23),transparent 38%),
+    linear-gradient(112deg,#263c58 0%,#315773 60%,#347c83 100%);
+  box-shadow:0 12px 26px rgba(37,67,91,.15),inset 0 1px rgba(255,255,255,.12);
+}
+html[data-simutu-theme="apex"] .simutu-hero-kicker { color:#b9e3df; }
+html[data-simutu-theme="apex"] .simutu-hero-icon { color:#e5f7f5;background:rgba(231,250,247,.13);border-color:rgba(231,250,247,.25); }
+html[data-simutu-theme="apex"] .simutu-eyebrow,
+html[data-simutu-theme="apex"] .simutu-ppepp-number { color:#397c83; }
+html[data-simutu-theme="apex"] .simutu-stat-card:before { background:#438f98; }
+html[data-simutu-theme="apex"] .simutu-stat-card:nth-child(2):before { background:#6489b5; }
+html[data-simutu-theme="apex"] .simutu-stat-card:nth-child(3):before { background:#b18c61; }
+html[data-simutu-theme="apex"] .simutu-stat-card:nth-child(4):before { background:#8a80ad; }
+html[data-simutu-theme="apex"] .simutu-stat-icon { color:#367982;background:#e8f2f3; }
+html[data-simutu-theme="apex"] .simutu-stat-card:nth-child(2) .simutu-stat-icon { color:#587ca5;background:#edf2f8; }
+html[data-simutu-theme="apex"] .simutu-stat-value { color:#293e56; }
+html[data-simutu-theme="apex"] .simutu-ppepp-step:before { background:#4a9298; }
+html[data-simutu-theme="apex"] .simutu-module-content h1,
+html[data-simutu-theme="apex"] .simutu-module-content h2,
+html[data-simutu-theme="apex"] .simutu-module-content h3 { color:#293e56; }
+html[data-simutu-theme="apex"] .simutu-module-content .text-blue-700 { color:#287d86; }
+html[data-simutu-theme="apex"] .simutu-module-content .bg-blue-50 { background:#e8f2f3; }
+html[data-simutu-theme="apex"] .simutu-module-content .bg-blue-100 { background:#dcebed; }
+html[data-simutu-theme="apex"] .simutu-module-content .bg-blue-600,
+html[data-simutu-theme="apex"] .simutu-module-content .bg-blue-700,
+html[data-simutu-theme="apex"] .simutu-module-content button.bg-blue-600,
+html[data-simutu-theme="apex"] .simutu-module-content button.bg-blue-700 {
+  background:linear-gradient(135deg,#358b91,#28717d);
+}
+html[data-simutu-theme="apex"] .simutu-module-content button.bg-blue-600:hover,
+html[data-simutu-theme="apex"] .simutu-module-content button.bg-blue-700:hover { background:#225e6a; }
+html[data-simutu-theme="apex"] .simutu-module-content input:focus,
+html[data-simutu-theme="apex"] .simutu-module-content select:focus,
+html[data-simutu-theme="apex"] .simutu-module-content textarea:focus {
+  border-color:#71aeb0 !important;box-shadow:0 0 0 3px rgba(55,139,145,.13);
+}
+html[data-simutu-theme="apex"] .simutu-module-content thead th { background:#f1f5f8; }
+html[data-simutu-theme="apex"] .simutu-module-content tbody tr:hover { background:#f2f7f9; }
+html[data-simutu-theme="apex"] .simutu-loading-mark { background:#2d7882; }
