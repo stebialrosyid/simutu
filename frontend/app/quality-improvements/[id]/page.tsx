@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Pencil, RefreshCw, Send, X, Paperclip, Eye, Download, Trash2 } from "lucide-react";
@@ -58,7 +58,7 @@ export default function QualityImprovementDetailPage(){
   finally{setSaving(false);}
  }
 
- async function uploadEvidence(event:React.ChangeEvent<HTMLInputElement>){
+ async function uploadEvidence(event:ChangeEvent<HTMLInputElement>){
   const file=event.target.files?.[0];if(!file)return;
   const data=new FormData();data.append("file",file);data.append("description",file.name);
   setSaving(true);setError("");setNotice("");
