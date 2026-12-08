@@ -294,6 +294,38 @@ class QualityImprovementApiTest extends TestCase
             ->assertJsonPath('available_years.1', 2025);
     }
 
+    public function test_quality_improvement_report_can_be_exported_to_excel_with_active_filters(): void
+    {
+        $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'PM-REPORT-EXCEL']);
+        $manager = $this->userWithPermissions(['quality-improvement.view', 'quality-improvement.manage'], 'Admin SPMI');
+
+        $created = $this->actingAs($manager)->postJson('/api/v1/quality-improvements', [
+            'institution_id' => $institution->id,
+            'code' => 'PM-EXCEL-2026-001',
+            'title' => 'Program untuk ekspor Excel',
+            'problem_statement' => 'Data laporan perlu dapat diolah.',
+            'improvement_plan' => 'Menyediakan ekspor Excel.',
+            'source_type' => 'institutional_initiative',
+            'start_date' => '2026-04-01',
+        ])->assertCreated();
+
+        $this->patchJson('/api/v1/quality-improvements/' . $created->json('data.id') . '/status', [
+            'status' => 'approved',
+        ])->assertOk();
+
+        $response = $this->get('/api/v1/quality-improvements/report/export?year=2026&status=approved', [
+            'Accept' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            $response->headers->get('content-type')
+        );
+        $this->assertStringContainsString('.xlsx', $response->headers->get('content-disposition'));
+        $this->assertStringStartsWith('PK', $response->streamedContent());
+    }
+
     public function test_quality_improvement_report_summarizes_status_and_progress(): void
     {
         $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'PM-REPORT']);
