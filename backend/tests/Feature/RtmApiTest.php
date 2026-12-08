@@ -72,6 +72,21 @@ class RtmApiTest extends TestCase
             ->assertOk()->assertJsonPath('data.status', 'verified');
     }
 
+    public function test_super_admin_has_full_rtm_access_without_explicit_permissions(): void
+    {
+        $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'RTM-SA']);
+        $superAdmin = $this->userWithPermissions([], 'Super Admin');
+
+        $this->actingAs($superAdmin)->getJson('/api/v1/rtm/meetings')->assertOk();
+
+        $this->postJson('/api/v1/rtm/meetings', [
+            'institution_id' => $institution->id,
+            'code' => 'RTM-SA-001',
+            'title' => 'Rapat Super Admin',
+            'meeting_date' => '2027-01-15',
+        ])->assertCreated()->assertJsonPath('data.status', 'draft');
+    }
+
     public function test_user_without_rtm_permission_cannot_view_meetings(): void
     {
         $user = User::factory()->create();
