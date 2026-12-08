@@ -262,4 +262,28 @@ class QualityImprovementApiTest extends TestCase
         ])->assertUnprocessable();
     }
 
+    public function test_quality_improvement_report_summarizes_status_and_progress(): void
+    {
+        $institution = Institution::create(['name' => 'STEBIA', 'institution_code' => 'PM-REPORT']);
+        $manager = $this->userWithPermissions(['quality-improvement.view', 'quality-improvement.manage'], 'Admin SPMI');
+        $created = $this->actingAs($manager)->postJson('/api/v1/quality-improvements', [
+            'institution_id' => $institution->id, 'code' => 'PM-REPORT-001',
+            'title' => 'Program laporan mutu', 'problem_statement' => 'Monitoring perlu direkap.',
+            'improvement_plan' => 'Membuat laporan berkala.', 'source_type' => 'institutional_initiative',
+            'due_date' => now()->addDays(10)->toDateString(),
+        ])->assertCreated();
+        $id = $created->json('data.id');
+        $this->patchJson("/api/v1/quality-improvements/{$id}/status", ['status' => 'approved'])->assertOk();
+        $this->patchJson("/api/v1/quality-improvements/{$id}/status", ['status' => 'in_progress'])->assertOk();
+        $this->postJson("/api/v1/quality-improvements/{$id}/progress", [
+            'progress_date' => now()->toDateString(), 'progress_percent' => 45,
+            'notes' => 'Pelaksanaan program sudah berjalan.',
+        ])->assertCreated();
+        $this->getJson('/api/v1/quality-improvements/report')->assertOk()
+            ->assertJsonPath('summary.total', 1)->assertJsonPath('summary.in_progress', 1)
+            ->assertJsonPath('summary.average_progress', 45)->assertJsonPath('programs.0.progress_percent', 45)
+            ->assertJsonPath('programs.0.is_overdue', false);
+    }
+
+
 }

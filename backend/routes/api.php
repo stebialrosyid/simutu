@@ -126,6 +126,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware('permission:quality-improvement.view')->group(function () {
             Route::get('/quality-improvements/options', [QualityImprovementController::class, 'options']);
             Route::get('/quality-improvements', [QualityImprovementController::class, 'index']);
+            Route::get('/quality-improvements/report', [QualityImprovementController::class, 'report']);
             Route::get('/quality-improvements/{program}', [QualityImprovementController::class, 'show']);
             Route::get('/quality-improvements/{program}/evidences/{evidence}/download', [QualityImprovementController::class, 'downloadEvidence']);
         });

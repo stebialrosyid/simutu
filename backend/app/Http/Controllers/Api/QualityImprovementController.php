@@ -57,6 +57,46 @@ class QualityImprovementController extends Controller
             ->paginate(min(max($request->integer('per_page', 20), 1), 100));
     }
 
+    public function report(Request $request)
+    {
+        $programs = QualityImprovementProgram::query()
+            ->with(['institution:id,name', 'responsible:id,name', 'progressUpdates'])
+            ->withCount('evidences')
+            ->when($request->filled('institution_id'), fn ($query) => $query->where('institution_id', $request->integer('institution_id')))
+            ->orderByDesc('created_at')->get();
+
+        $today = now()->toDateString();
+        $statusCounts = $programs->countBy('status');
+        $rows = $programs->map(function ($program) use ($today) {
+            $latestProgress = $program->progressUpdates->first();
+            $progressPercent = $latestProgress?->progress_percent;
+            if ($progressPercent === null) $progressPercent = in_array($program->status, ['completed', 'evaluated'], true) ? 100 : 0;
+            return [
+                'id' => $program->id, 'code' => $program->code, 'title' => $program->title,
+                'institution' => $program->institution?->name, 'responsible' => $program->responsible?->name,
+                'status' => $program->status, 'due_date' => $program->due_date?->toDateString(),
+                'progress_percent' => (int) $progressPercent,
+                'latest_progress_date' => $latestProgress?->progress_date?->toDateString(),
+                'evidence_count' => (int) $program->evidences_count,
+                'target_achieved' => $program->target_achieved,
+                'is_overdue' => $program->due_date && $program->due_date->toDateString() < $today
+                    && !in_array($program->status, ['completed', 'evaluated', 'cancelled'], true),
+            ];
+        });
+        $activePrograms = $rows->where('status', 'in_progress');
+        $summary = [
+            'total' => $programs->count(), 'proposed' => (int) ($statusCounts['proposed'] ?? 0),
+            'approved' => (int) ($statusCounts['approved'] ?? 0), 'in_progress' => (int) ($statusCounts['in_progress'] ?? 0),
+            'completed' => (int) ($statusCounts['completed'] ?? 0), 'evaluated' => (int) ($statusCounts['evaluated'] ?? 0),
+            'cancelled' => (int) ($statusCounts['cancelled'] ?? 0), 'overdue' => $rows->where('is_overdue', true)->count(),
+            'average_progress' => $activePrograms->isEmpty() ? 0 : (int) round($activePrograms->avg('progress_percent')),
+            'target_achieved' => $programs->where('status', 'evaluated')->where('target_achieved', true)->count(),
+            'target_not_achieved' => $programs->where('status', 'evaluated')->where('target_achieved', false)->count(),
+            'evidence_total' => (int) $programs->sum('evidences_count'),
+        ];
+        return response()->json(['summary' => $summary, 'programs' => $rows->values()]);
+    }
+
     public function show(QualityImprovementProgram $program)
     {
         return response()->json(['data' => $program->load([
