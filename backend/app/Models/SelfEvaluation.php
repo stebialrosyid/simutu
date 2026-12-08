@@ -35,17 +35,17 @@ class SelfEvaluation extends Model
 
     public function faculty(): BelongsTo
     {
-        return $this->belongsTo(Faculty::class, 'scope_id')->where('scope_type', 'faculty');
+        return $this->belongsTo(Faculty::class, 'scope_id');
     }
 
     public function studyProgram(): BelongsTo
     {
-        return $this->belongsTo(StudyProgram::class, 'scope_id')->where('scope_type', 'study_program');
+        return $this->belongsTo(StudyProgram::class, 'scope_id');
     }
 
     public function scopeUnit(): BelongsTo
     {
-        return $this->belongsTo(Unit::class, 'scope_id')->where('scope_type', 'unit');
+        return $this->belongsTo(Unit::class, 'scope_id');
     }
 
     public function creator(): BelongsTo
