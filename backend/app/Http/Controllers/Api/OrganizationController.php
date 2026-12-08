@@ -8,6 +8,7 @@ use App\Models\Faculty;
 use App\Models\StudyProgram;
 use App\Models\Unit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class OrganizationController extends Controller
@@ -61,6 +62,11 @@ class OrganizationController extends Controller
             return response()->json(['message' => 'Fakultas tidak dapat dihapus karena masih memiliki program studi. Pindahkan program studi terlebih dahulu.'], 422);
         }
 
+        if (DB::table('ami_assignments')->where('faculty_id', $faculty->id)->exists()
+            || DB::table('user_ami_scopes')->where('auditee_type', 'faculty')->where('auditee_id', $faculty->id)->exists()) {
+            return response()->json(['message' => 'Fakultas tidak dapat dihapus karena masih digunakan dalam penugasan AMI atau cakupan akses akun Auditee.'], 422);
+        }
+
         $faculty->delete();
         return response()->json(['message' => 'Fakultas berhasil dihapus.']);
     }
@@ -96,6 +102,11 @@ class OrganizationController extends Controller
 
     public function destroyStudyProgram(StudyProgram $studyProgram)
     {
+        if (DB::table('ami_assignments')->where('study_program_id', $studyProgram->id)->exists()
+            || DB::table('user_ami_scopes')->where('auditee_type', 'study_program')->where('auditee_id', $studyProgram->id)->exists()) {
+            return response()->json(['message' => 'Program studi tidak dapat dihapus karena masih digunakan dalam penugasan AMI atau cakupan akses akun Auditee.'], 422);
+        }
+
         $studyProgram->delete();
         return response()->json(['message' => 'Program studi berhasil dihapus.']);
     }
@@ -127,6 +138,12 @@ class OrganizationController extends Controller
 
     public function destroyUnit(Unit $unit)
     {
+        if (DB::table('self_evaluation_results')->where('unit_id', $unit->id)->exists()
+            || DB::table('ami_assignments')->where('unit_id', $unit->id)->exists()
+            || DB::table('user_ami_scopes')->where('auditee_type', 'unit')->where('auditee_id', $unit->id)->exists()) {
+            return response()->json(['message' => 'Unit kerja tidak dapat dihapus karena masih digunakan dalam Evaluasi Diri, penugasan AMI, atau cakupan akses akun Auditee.'], 422);
+        }
+
         $unit->delete();
         return response()->json(['message' => 'Unit kerja berhasil dihapus.']);
     }
