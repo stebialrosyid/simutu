@@ -71,3 +71,39 @@ export async function downloadFile(path: string, filename: string): Promise<void
   anchor.remove();
   window.URL.revokeObjectURL(objectUrl);
 }
+
+export async function previewFile(path: string): Promise<void> {
+  // Buka tab secara langsung saat pengguna mengklik tombol.
+  const previewWindow = window.open("about:blank", "_blank");
+
+  if (!previewWindow) {
+    throw new Error("Tab pratinjau diblokir browser. Izinkan pop-up untuk SIMUTU.");
+  }
+
+  try {
+    const token = getToken();
+    const response = await fetch(`${API_URL}${path}`, {
+      headers: {
+        Accept: "application/pdf,image/*",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.message || `Pratinjau gagal (${response.status})`);
+    }
+
+    const blob = await response.blob();
+    const objectUrl = window.URL.createObjectURL(blob);
+
+    previewWindow.location.href = objectUrl;
+
+    // Beri waktu browser membaca dokumen sebelum URL sementara dilepas.
+    window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 60000);
+  } catch (error) {
+    previewWindow.close();
+    throw error;
+  }
+}

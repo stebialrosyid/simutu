@@ -256,16 +256,16 @@ class SelfEvaluationController extends Controller
         $this->assertEvaluationAccess($request, $selfEvaluation, true);
         abort_unless($selfEvaluation->status === 'draft', 422, 'Hanya evaluasi berstatus Draft yang dapat dihapus.');
 
-        $filePaths = $selfEvaluation->results()
-            ->with('evidences:id,self_evaluation_result_id,file_path')
+        $evidences = $selfEvaluation->results()
+            ->with('evidences:id,self_evaluation_result_id,file_path,storage_disk')
             ->get()
-            ->flatMap(fn ($result) => $result->evidences->pluck('file_path'))
+            ->flatMap(fn ($result) => $result->evidences)
             ->all();
 
         DB::transaction(fn () => $selfEvaluation->delete());
 
-        if ($filePaths) {
-            Storage::disk('local')->delete($filePaths);
+        foreach ($evidences as $evidence) {
+            $this->deleteStoredEvidence($evidence->file_path, $evidence->storage_disk);
         }
 
         return response()->json(['message' => 'Evaluasi diri berhasil dihapus.']);
@@ -318,12 +318,12 @@ class SelfEvaluationController extends Controller
         abort_unless($result->self_evaluation_id === $selfEvaluation->id, 404);
         abort_unless(in_array($selfEvaluation->status, ['draft', 'in_progress', 'returned'], true), 422, 'Penilaian tidak dapat dihapus pada status evaluasi saat ini.');
 
-        $filePaths = $result->evidences()->pluck('file_path')->all();
+        $evidences = $result->evidences()->get();
 
         DB::transaction(fn () => $result->delete());
 
-        if ($filePaths) {
-            Storage::disk('local')->delete($filePaths);
+        foreach ($evidences as $evidence) {
+            $this->deleteStoredEvidence($evidence->file_path, $evidence->storage_disk);
         }
 
         return response()->json(['message' => 'Penilaian indikator berhasil dihapus.']);
@@ -341,13 +341,33 @@ class SelfEvaluationController extends Controller
         ]);
 
         $file = $data['file'];
-        $path = $file->store("self-evaluations/{$selfEvaluation->id}", 'local');
+        $originalName = $this->safeEvidenceFilename($file->getClientOriginalName());
+
+        if (config('google_drive.enabled')) {
+            $folderId = config('google_drive.evaluasi_folder_id');
+
+            abort_unless($folderId, 500, 'Folder Google Drive Evaluasi Diri belum dikonfigurasi.');
+
+            $uploaded = app(\App\Services\GoogleDriveStorage::class)
+                ->upload($file, $folderId, $originalName);
+
+            $path = $uploaded['id'];
+            $storageDisk = 'google';
+            $mimeType = $uploaded['mime_type'] ?: $file->getMimeType();
+            $fileSize = $uploaded['size'] ?: $file->getSize();
+        } else {
+            $path = $file->store("self-evaluations/{$selfEvaluation->id}", 'local');
+            $storageDisk = 'local';
+            $mimeType = $file->getMimeType();
+            $fileSize = $file->getSize();
+        }
 
         $evidence = $result->evidences()->create([
             'file_path' => $path,
-            'original_name' => $this->safeEvidenceFilename($file->getClientOriginalName()),
-            'mime_type' => $file->getMimeType(),
-            'file_size' => $file->getSize(),
+            'storage_disk' => $storageDisk,
+            'original_name' => $originalName,
+            'mime_type' => $mimeType,
+            'file_size' => $fileSize,
             'description' => $data['description'] ?? null,
             'uploaded_by' => $request->user()->id,
         ]);
@@ -356,26 +376,30 @@ class SelfEvaluationController extends Controller
     }
 
     public function downloadEvidence(Request $request, SelfEvaluation $selfEvaluation, SelfEvaluationEvidence $evidence)
-    {
-        $this->assertEvaluationAccess($request, $selfEvaluation);
-        abort_unless($evidence->result()->where('self_evaluation_id', $selfEvaluation->id)->exists(), 404);
-        abort_unless(Storage::disk('local')->exists($evidence->file_path), 404);
+{
+    $this->assertEvaluationAccess($request, $selfEvaluation);
 
-        return Storage::disk('local')->download($evidence->file_path, $this->safeEvidenceFilename($evidence->original_name));
-    }
+    abort_unless(
+        $evidence->result()
+            ->where('self_evaluation_id', $selfEvaluation->id)
+            ->exists(),
+        404
+    );
 
+    return $this->downloadStoredEvidence(
+        $evidence,
+        $request->boolean('inline')
+    );
+}
     public function destroyEvidence(Request $request, SelfEvaluation $selfEvaluation, SelfEvaluationEvidence $evidence)
     {
         $this->assertEvaluationAccess($request, $selfEvaluation, true);
         abort_unless(in_array($selfEvaluation->status, ['draft', 'in_progress', 'returned'], true), 422, 'Bukti hanya dapat dihapus ketika evaluasi masih dapat diperbaiki.');
         abort_unless($evidence->result()->where('self_evaluation_id', $selfEvaluation->id)->exists(), 404);
 
-        $filePath = $evidence->file_path;
         DB::transaction(fn () => $evidence->delete());
 
-        if ($filePath) {
-            Storage::disk('local')->delete($filePath);
-        }
+        $this->deleteStoredEvidence($evidence->file_path, $evidence->storage_disk);
 
         return response()->json(['message' => 'Bukti pendukung berhasil dihapus.']);
     }
@@ -422,6 +446,68 @@ class SelfEvaluationController extends Controller
 
         return response()->json(['message' => 'Hasil tinjauan berhasil disimpan.', 'data' => $selfEvaluation->fresh()]);
     }
+
+
+private function deleteStoredEvidence(?string $path, ?string $disk = 'local'): void
+{
+    if (!$path) {
+        return;
+    }
+
+    if ($disk === 'google') {
+        app(\App\Services\GoogleDriveStorage::class)->trash($path);
+        return;
+    }
+
+    Storage::disk($disk ?: 'local')->delete($path);
+}
+
+private function downloadStoredEvidence($evidence, bool $inline = false)
+{
+    $filename = $this->safeEvidenceFilename($evidence->original_name);
+    $disk = $evidence->storage_disk ?: 'local';
+    $mimeType = $evidence->mime_type ?: 'application/octet-stream';
+
+    if ($inline) {
+        $previewableTypes = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+            'image/gif',
+            'image/webp',
+        ];
+
+        abort_unless(
+            in_array(strtolower($mimeType), $previewableTypes, true),
+            415,
+            'Jenis dokumen ini tidak dapat ditampilkan langsung. Silakan unduh.'
+        );
+    }
+
+    if ($disk === 'google') {
+        $downloaded = app(\App\Services\GoogleDriveStorage::class)
+            ->download($evidence->file_path);
+
+        $contents = $downloaded['stream'];
+    } else {
+        abort_unless(
+            Storage::disk($disk)->exists($evidence->file_path),
+            404
+        );
+
+        $contents = Storage::disk($disk)->get($evidence->file_path);
+    }
+
+    $disposition = $inline ? 'inline' : 'attachment';
+
+    return response($contents, 200, [
+        'Content-Type' => $mimeType,
+        'Content-Disposition' => $disposition . '; filename="' . addcslashes($filename, '"\\') . '"; filename*=UTF-8\'\'' . rawurlencode($filename),
+        'X-Content-Type-Options' => 'nosniff',
+        'Cache-Control' => 'private, no-store',
+    ]);
+}
+
 
     private function safeEvidenceFilename(?string $filename): string
     {

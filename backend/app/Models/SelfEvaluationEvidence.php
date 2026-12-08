@@ -11,7 +11,7 @@ class SelfEvaluationEvidence extends Model
 
     protected $fillable = [
         'self_evaluation_result_id', 'file_path', 'original_name',
-        'mime_type', 'file_size', 'description', 'uploaded_by',
+        'mime_type', 'file_size', 'description', 'uploaded_by', 'storage_disk',
     ];
 
     public function result(): BelongsTo

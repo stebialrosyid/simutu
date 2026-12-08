@@ -6,6 +6,7 @@
   "license": "proprietary",
   "require": {
     "php": "^8.2",
+    "google/apiclient": "^2.20.2",
     "laravel/framework": "^12.0",
     "laravel/sanctum": "^4.0",
     "phpoffice/phpspreadsheet": "^2.2"

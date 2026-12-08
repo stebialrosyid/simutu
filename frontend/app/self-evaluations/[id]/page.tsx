@@ -3,12 +3,12 @@
 import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Paperclip, Send, Plus, RefreshCw, Pencil, Trash2 } from "lucide-react";
-import { api, downloadFile } from "@/lib/api";
+import { ArrowLeft, Paperclip, Send, Plus, RefreshCw, Pencil, Trash2, Eye, Download } from "lucide-react";
+import { api, downloadFile, previewFile } from "@/lib/api";
 
 type Indicator = { id: number; code: string; statement: string; standard?: { code: string; title: string } };
 type Standard = { id: number; code: string; title: string; working_version?: { indicators?: Indicator[] }; active_version?: { indicators?: Indicator[] } };
-type Evidence = { id: number; original_name: string; description: string | null; file_size: number };
+type Evidence = { id: number; original_name: string; description: string | null; file_size: number; mime_type?: string };
 type Result = {
   id: number;
   achievement_status: string;
@@ -169,6 +169,14 @@ export default function SelfEvaluationDetailPage() {
       await downloadFile(`/self-evaluations/${id}/evidences/${evidence.id}/download`, evidence.original_name);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unduhan bukti gagal.");
+    }
+  }
+
+  async function viewEvidence(evidence: Evidence) {
+    try {
+      await previewFile(`/self-evaluations/${id}/evidences/${evidence.id}/download?inline=1`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Pratinjau dokumen gagal.");
     }
   }
 
@@ -336,7 +344,12 @@ export default function SelfEvaluationDetailPage() {
               </div>
               {result.follow_up_plan && <p className="mt-3 text-sm text-slate-600"><strong>Rencana tindak lanjut:</strong> {result.follow_up_plan}</p>}
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                {result.evidences.length ? <div className="flex flex-wrap gap-2">{result.evidences.map(evidence => <div key={evidence.id} className="flex items-center gap-1"><button onClick={() => void downloadEvidence(evidence)} className="rounded-lg border px-2.5 py-1.5 text-xs text-blue-700 hover:bg-blue-50">{evidence.original_name}</button>{editable && <button type="button" onClick={() => void deleteEvidence(evidence)} disabled={saving} aria-label={`Hapus ${evidence.original_name}`} title="Hapus dokumen" className="rounded-lg border border-red-200 p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-50"><Trash2 size={13}/></button>}</div>)}</div> : <div className="text-xs text-slate-500">Belum ada bukti pendukung.</div>}
+                {result.evidences.length ? <div className="flex flex-wrap gap-2">{result.evidences.map(evidence => <div key={evidence.id} className="flex flex-wrap items-center gap-1 rounded-lg border bg-slate-50 p-1.5">
+                  <span className="px-2 text-xs font-medium text-slate-700">{evidence.original_name}</span>
+                  {/\.(pdf|jpe?g|png|gif|webp)$/i.test(evidence.original_name) && <button type="button" onClick={() => void viewEvidence(evidence)} className="flex items-center gap-1 rounded-md border bg-white px-2 py-1.5 text-xs text-blue-700 hover:bg-blue-50"><Eye size={13}/> View</button>}
+                  <button type="button" onClick={() => void downloadEvidence(evidence)} className="flex items-center gap-1 rounded-md border bg-white px-2 py-1.5 text-xs text-green-700 hover:bg-green-50"><Download size={13}/> Download</button>
+                  {editable && <button type="button" onClick={() => void deleteEvidence(evidence)} disabled={saving} aria-label={`Hapus ${evidence.original_name}`} title="Hapus dokumen" className="rounded-lg border border-red-200 bg-white p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-50"><Trash2 size={13}/></button>}
+                </div>)}</div> : <div className="text-xs text-slate-500">Belum ada bukti pendukung.</div>}
                 {editable && <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-slate-50"><Paperclip size={14}/> Unggah bukti<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" className="hidden" onChange={event => void uploadEvidence(result.id, event)}/></label>}
               </div>
             </article>)}</div> : <div className="p-10 text-center text-sm text-slate-500">Belum ada indikator yang dinilai. Tambahkan penilaian untuk memulai.</div>}

@@ -566,12 +566,32 @@ class AmiController extends Controller
         }
         $request->validate(['file' => ['required', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png']]);
         $file = $request->file('file');
-        $path = $file->store('ami/evidences', 'local');
+        $originalName = $this->safeEvidenceFilename($file->getClientOriginalName());
+
+        if (config('google_drive.enabled')) {
+            $folderId = config('google_drive.ami_folder_id');
+            abort_unless($folderId, 500, 'Folder Google Drive AMI belum dikonfigurasi.');
+
+            $uploaded = app(\App\Services\GoogleDriveStorage::class)
+                ->upload($file, $folderId, $originalName);
+
+            $path = $uploaded['id'];
+            $storageDisk = 'google';
+            $mimeType = $uploaded['mime_type'] ?: $file->getMimeType();
+            $fileSize = $uploaded['size'] ?: $file->getSize();
+        } else {
+            $path = $file->store('ami/evidences', 'local');
+            $storageDisk = 'local';
+            $mimeType = $file->getMimeType();
+            $fileSize = $file->getSize();
+        }
+
         $evidence = $item->evidences()->create([
             'file_path' => $path,
-            'original_name' => $this->safeEvidenceFilename($file->getClientOriginalName()),
-            'mime_type' => $file->getMimeType(),
-            'file_size' => $file->getSize(),
+            'storage_disk' => $storageDisk,
+            'original_name' => $originalName,
+            'mime_type' => $mimeType,
+            'file_size' => $fileSize,
             'uploaded_by' => $request->user()->id,
         ]);
         return response()->json(['message' => 'Bukti audit berhasil diunggah.', 'data' => $evidence], 201);
@@ -588,12 +608,32 @@ class AmiController extends Controller
         }
         $request->validate(['file' => ['required', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png']]);
         $file = $request->file('file');
-        $path = $file->store('ami/evidences', 'local');
+        $originalName = $this->safeEvidenceFilename($file->getClientOriginalName());
+
+        if (config('google_drive.enabled')) {
+            $folderId = config('google_drive.ami_folder_id');
+            abort_unless($folderId, 500, 'Folder Google Drive AMI belum dikonfigurasi.');
+
+            $uploaded = app(\App\Services\GoogleDriveStorage::class)
+                ->upload($file, $folderId, $originalName);
+
+            $path = $uploaded['id'];
+            $storageDisk = 'google';
+            $mimeType = $uploaded['mime_type'] ?: $file->getMimeType();
+            $fileSize = $uploaded['size'] ?: $file->getSize();
+        } else {
+            $path = $file->store('ami/evidences', 'local');
+            $storageDisk = 'local';
+            $mimeType = $file->getMimeType();
+            $fileSize = $file->getSize();
+        }
+
         $evidence = $amiFinding->evidences()->create([
             'file_path' => $path,
-            'original_name' => $this->safeEvidenceFilename($file->getClientOriginalName()),
-            'mime_type' => $file->getMimeType(),
-            'file_size' => $file->getSize(),
+            'storage_disk' => $storageDisk,
+            'original_name' => $originalName,
+            'mime_type' => $mimeType,
+            'file_size' => $fileSize,
             'uploaded_by' => $request->user()->id,
         ]);
         return response()->json(['message' => 'Bukti tindak lanjut berhasil diunggah.', 'data' => $evidence], 201);
@@ -615,8 +655,7 @@ class AmiController extends Controller
                 && $this->selfEvaluationScopeMatchesAssignment($evaluation, $assignment);
         });
         if (!$hasAccess) abort(403, 'Bukti evaluasi diri ini tidak termasuk ruang lingkup audit Anda.');
-        if (!Storage::disk('local')->exists($evidence->file_path)) abort(404);
-        return Storage::disk('local')->download($evidence->file_path, $this->safeEvidenceFilename($evidence->original_name));
+        return $this->downloadStoredEvidence($evidence);
     }
 
     public function downloadEvidence(Request $request, AmiEvidence $amiEvidence)
@@ -627,8 +666,7 @@ class AmiController extends Controller
         if (!$parent) abort(404);
         $assignment = $parent instanceof AmiChecklistItem ? $parent->assignment : $parent->assignment;
         $this->assertAssignmentView($request->user(), $assignment);
-        if (!Storage::disk('local')->exists($amiEvidence->file_path)) abort(404);
-        return Storage::disk('local')->download($amiEvidence->file_path, $this->safeEvidenceFilename($amiEvidence->original_name));
+        return $this->downloadStoredEvidence($amiEvidence);
     }
 
     public function submitAssignment(Request $request, AmiAssignment $amiAssignment)
@@ -659,6 +697,49 @@ class AmiController extends Controller
         $request->validate(['decision' => ['required', Rule::in(['reviewed'])]]);
         $amiAssignment->update(['status' => 'reviewed', 'reviewed_at' => now()]);
         return response()->json(['message' => 'Hasil audit telah ditinjau.', 'data' => $amiAssignment]);
+    }
+
+
+    private function deleteStoredEvidence(?string $path, ?string $disk = 'local'): void
+    {
+        if (!$path) {
+            return;
+        }
+
+        if ($disk === 'google') {
+            app(\App\Services\GoogleDriveStorage::class)->trash($path);
+            return;
+        }
+
+        Storage::disk($disk ?: 'local')->delete($path);
+    }
+
+    private function downloadStoredEvidence($evidence)
+    {
+        $filename = $this->safeEvidenceFilename($evidence->original_name);
+        $disk = $evidence->storage_disk ?: 'local';
+
+        if ($disk === 'google') {
+            $downloaded = app(\App\Services\GoogleDriveStorage::class)
+                ->download($evidence->file_path);
+
+            return response()->streamDownload(
+                function () use ($downloaded) {
+                    echo $downloaded['stream'];
+                },
+                $filename,
+                [
+                    'Content-Type' => $evidence->mime_type ?: 'application/octet-stream',
+                ]
+            );
+        }
+
+        abort_unless(
+            Storage::disk($disk)->exists($evidence->file_path),
+            404
+        );
+
+        return Storage::disk($disk)->download($evidence->file_path, $filename);
     }
 
     private function safeEvidenceFilename(?string $filename): string

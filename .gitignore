@@ -37,3 +37,17 @@ auth.json
 # Test and coverage output
 .phpunit.result.cache
 /coverage/
+
+# Hosting-specific and temporary files
+/.htaccess
+/backend/error_log
+/frontend/stderr.log
+/frontend/tmp/
+
+# Nested dependencies
+/backend/vendor/
+/frontend/node_modules
+
+# Local backups
+*.backup
+*.backup-*
