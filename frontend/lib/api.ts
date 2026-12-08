@@ -22,7 +22,26 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
 
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
-    throw new Error(payload.message || `Permintaan gagal (${response.status})`);
+    const details: string[] = [];
+
+    if (Array.isArray(payload.errors)) {
+      for (const item of payload.errors) {
+        if (item && typeof item === "object" && "baris" in item) {
+          const messages = Array.isArray(item.kesalahan) ? item.kesalahan.join("; ") : String(item.kesalahan ?? "");
+          details.push(`Baris ${item.baris}: ${messages}`);
+        } else {
+          details.push(typeof item === "string" ? item : JSON.stringify(item));
+        }
+      }
+    } else if (payload.errors && typeof payload.errors === "object") {
+      for (const [field, messages] of Object.entries(payload.errors)) {
+        const list = Array.isArray(messages) ? messages : [messages];
+        for (const message of list) details.push(`${field}: ${String(message)}`);
+      }
+    }
+
+    const message = payload.message || `Permintaan gagal (${response.status})`;
+    throw new Error([message, ...details].join("\\n"));
   }
   return response.json() as Promise<T>;
 }
