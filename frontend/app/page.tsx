@@ -33,7 +33,8 @@ const menu = [
   ["Evaluasi Diri", ClipboardCheck, "/self-evaluations", "self-evaluation.view"],
   ["Audit Mutu Internal", ClipboardCheck, "/ami", "audit.view"],
   ["Temuan & Tindak Lanjut", FileText, "/ami/findings", "audit.view"],
-  ["Pengguna & Hak Akses", Users, "/users", "users.view"],\n  ["Pengaturan Tampilan", Palette, "/appearance", "users.manage"],
+  ["Pengguna & Hak Akses", Users, "/users", "users.view"],
+  ["Pengaturan Tampilan", Palette, "/appearance", "users.manage"],
 ] as const;
 
 export default function Home() {
