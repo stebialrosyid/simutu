@@ -14,6 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class QualityImprovementController extends Controller
 {
@@ -117,6 +119,82 @@ class QualityImprovementController extends Controller
             'evidence_total' => (int) $programs->sum('evidences_count'),
         ];
         return response()->json(['summary' => $summary, 'programs' => $rows->values(), 'available_years' => $availableYears]);
+    }
+
+    public function exportReport(Request $request)
+    {
+        $data = $this->report($request)->getData(true);
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Laporan Peningkatan Mutu');
+
+        $sheet->setCellValue('A1', 'LAPORAN PROGRAM PENINGKATAN MUTU - SIMUTU STEBIA');
+        $sheet->mergeCells('A1:M1');
+        $sheet->setCellValue('A2', 'Dihasilkan: ' . now()->format('d-m-Y H:i'));
+        $filterDescription = 'Tahun: ' . ($request->filled('year') ? $request->input('year') : 'Semua')
+            . ' | Status: ' . ($request->filled('status') ? $request->input('status') : 'Semua');
+        $sheet->setCellValue('A3', $filterDescription);
+        $sheet->mergeCells('A3:M3');
+
+        $summary = $data['summary'];
+        $sheet->fromArray([[
+            'Total Program', 'Diusulkan', 'Disetujui', 'Dalam Pelaksanaan', 'Selesai',
+            'Dievaluasi', 'Dibatalkan', 'Terlambat', 'Rata-rata Progres (%)',
+            'Target Tercapai', 'Target Belum Tercapai', 'Total Bukti Dukung',
+        ]], null, 'A5');
+        $sheet->fromArray([[
+            $summary['total'], $summary['proposed'], $summary['approved'], $summary['in_progress'],
+            $summary['completed'], $summary['evaluated'], $summary['cancelled'], $summary['overdue'],
+            $summary['average_progress'], $summary['target_achieved'], $summary['target_not_achieved'],
+            $summary['evidence_total'],
+        ]], null, 'A6');
+
+        $headers = [
+            'Kode Program', 'Nama Program', 'Institusi', 'Penanggung Jawab', 'Tahun Program',
+            'Status', 'Tanggal Mulai', 'Tenggat', 'Progres (%)', 'Tanggal Progres Terakhir',
+            'Jumlah Bukti', 'Capaian Target', 'Terlambat',
+        ];
+        $sheet->fromArray([$headers], null, 'A8');
+        $statusLabels = [
+            'proposed' => 'Diusulkan', 'approved' => 'Disetujui',
+            'in_progress' => 'Dalam Pelaksanaan', 'completed' => 'Selesai',
+            'evaluated' => 'Dievaluasi', 'cancelled' => 'Dibatalkan',
+        ];
+        $rows = [];
+        foreach ($data['programs'] as $program) {
+            $rows[] = [
+                $program['code'], $program['title'], $program['institution'] ?? '-',
+                $program['responsible'] ?? '-', $program['program_year'],
+                $statusLabels[$program['status']] ?? $program['status'],
+                $program['start_date'] ?? '-', $program['due_date'] ?? '-',
+                $program['progress_percent'], $program['latest_progress_date'] ?? '-',
+                $program['evidence_count'],
+                $program['target_achieved'] === null ? 'Belum dievaluasi' : ($program['target_achieved'] ? 'Tercapai' : 'Belum tercapai'),
+                $program['is_overdue'] ? 'Ya' : 'Tidak',
+            ];
+        }
+        if ($rows) {
+            $sheet->fromArray($rows, null, 'A9');
+        }
+
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sheet->getStyle('A5:L5')->getFont()->setBold(true);
+        $sheet->getStyle('A8:M8')->getFont()->setBold(true);
+        $sheet->getStyle('A8:M8')->getAlignment()->setWrapText(true);
+        $sheet->freezePane('A9');
+        $sheet->setAutoFilter('A8:M' . max(8, 8 + count($rows)));
+        foreach (range('A', 'M') as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
+
+        $filename = 'laporan-peningkatan-mutu-' . now()->format('Ymd-His') . '.xlsx';
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new Xlsx($spreadsheet))->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     public function show(QualityImprovementProgram $program)
