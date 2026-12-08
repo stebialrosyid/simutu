@@ -7,6 +7,7 @@ use App\\Models\\AmiCycle;
 use App\\Models\\AmiAssignment;
 use App\\Models\\AmiChecklistItem;
 use App\\Models\\AmiFinding;
+use App\\Models\\AmiEvidence;
 use App\\Models\\Faculty;
 use App\\Models\\StudyProgram;
 use App\\Models\\Unit;
@@ -164,7 +165,7 @@ class AmiController extends Controller
             'studyProgram:id,name', 'unit:id,name',
             'leadAuditor:id,name', 'auditors:id,name',
             'checklistItems.evidences.uploader:id,name',
-            'findings.actionOwner:id,name', 'findings.verifier:id,name',
+            'findings.actionOwner:id,name', 'findings.verifier:id,name', 'findings.evidences.uploader:id,name',
         ]);
         return response()->json(['data' => $amiAssignment]);
     }
@@ -243,6 +244,50 @@ class AmiController extends Controller
             'verified_at' => now(),
         ]);
         return response()->json(['message' => 'Hasil verifikasi tindak lanjut disimpan.', 'data' => $amiFinding]);
+    }
+
+    public function uploadChecklistEvidence(Request $request, AmiAssignment $amiAssignment, AmiChecklistItem $item)
+    {
+        if ($item->ami_assignment_id !== $amiAssignment->id) abort(404);
+        if (!in_array($amiAssignment->status, ['assigned', 'in_progress'], true)) {
+            return response()->json(['message' => 'Bukti instrumen tidak dapat ditambah setelah audit dikirim.'], 422);
+        }
+        $request->validate(['file' => ['required', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png']]);
+        $file = $request->file('file');
+        $path = $file->store('ami/evidences', 'local');
+        $evidence = $item->evidences()->create([
+            'file_path' => $path,
+            'original_name' => $file->getClientOriginalName(),
+            'mime_type' => $file->getMimeType(),
+            'file_size' => $file->getSize(),
+            'uploaded_by' => $request->user()->id,
+        ]);
+        return response()->json(['message' => 'Bukti audit berhasil diunggah.', 'data' => $evidence], 201);
+    }
+
+    public function uploadFindingEvidence(Request $request, AmiFinding $amiFinding)
+    {
+        if (in_array($amiFinding->status, ['verified', 'closed'], true)) {
+            return response()->json(['message' => 'Bukti tindak lanjut yang sudah diverifikasi tidak dapat diubah.'], 422);
+        }
+        $request->validate(['file' => ['required', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png']]);
+        $file = $request->file('file');
+        $path = $file->store('ami/evidences', 'local');
+        $evidence = $amiFinding->evidences()->create([
+            'file_path' => $path,
+            'original_name' => $file->getClientOriginalName(),
+            'mime_type' => $file->getMimeType(),
+            'file_size' => $file->getSize(),
+            'uploaded_by' => $request->user()->id,
+        ]);
+        return response()->json(['message' => 'Bukti tindak lanjut berhasil diunggah.', 'data' => $evidence], 201);
+    }
+
+    public function downloadEvidence(AmiEvidence $amiEvidence)
+    {
+        if (!in_array($amiEvidence->evidenceable_type, [AmiChecklistItem::class, AmiFinding::class], true)) abort(404);
+        if (!Storage::disk('local')->exists($amiEvidence->file_path)) abort(404);
+        return Storage::disk('local')->download($amiEvidence->file_path, $amiEvidence->original_name);
     }
 
     public function submitAssignment(AmiAssignment $amiAssignment)
