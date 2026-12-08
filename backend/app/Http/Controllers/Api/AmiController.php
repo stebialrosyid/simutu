@@ -41,6 +41,28 @@ class AmiController extends Controller
         return response()->json($cycles);
     }
 
+    public function findings(Request $request)
+    {
+        $findings = AmiFinding::query()
+            ->with([
+                'assignment.cycle:id,code,title',
+                'assignment.faculty:id,name',
+                'assignment.studyProgram:id,name',
+                'assignment.unit:id,name',
+                'actionOwner:id,name',
+                'verifier:id,name',
+            ])
+            ->withCount('evidences')
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->when($request->filled('finding_type'), fn ($q) => $q->where('finding_type', $request->string('finding_type')))
+            ->orderByRaw("CASE WHEN due_date IS NULL THEN 1 ELSE 0 END")
+            ->orderBy('due_date')
+            ->latest()
+            ->paginate(min((int) $request->input('per_page', 50), 100));
+
+        return response()->json($findings);
+    }
+
     public function storeCycle(Request $request)
     {
         $data = $request->validate([
