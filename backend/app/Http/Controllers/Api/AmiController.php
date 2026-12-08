@@ -220,7 +220,7 @@ class AmiController extends Controller
                 'minor_nc' => $findings->where('finding_type', 'minor_nc')->count(),
                 'observations' => $findings->where('finding_type', 'observation')->count(),
                 'good_practices' => $findings->where('finding_type', 'good_practice')->count(),
-                'follow_up_verified' => $findings->where('status', 'verified')->count(),
+                'follow_up_verified' => $findings->whereIn('finding_type', ['major_nc', 'minor_nc', 'observation'])->where('status', 'verified')->count(),
                 'follow_up_open' => $findings->whereIn('finding_type', ['major_nc', 'minor_nc', 'observation'])->whereIn('status', ['open', 'in_progress', 'submitted', 'rejected'])->count(),
                 'follow_up_overdue' => $findings->filter(fn ($finding) => $finding->finding_type !== 'good_practice' && $finding->due_date && $finding->due_date->lt(today()) && !in_array($finding->status, ['verified', 'closed'], true))->count(),
             ],
@@ -462,7 +462,7 @@ class AmiController extends Controller
     {
         $this->assertAuditee($request->user(), $amiFinding);
         if (!$this->cycleAllowsFollowupChanges($amiFinding->assignment)) {
-            return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Tindak lanjut dikunci.'], 422);
+            return response()->json(['message' => 'Periode AMI tidak dapat menerima perubahan tindak lanjut pada status ini.'], 422);
         }
         if (!in_array($amiFinding->status, ['open', 'in_progress', 'rejected'], true)) {
             return response()->json(['message' => 'Tindak lanjut tidak dapat diubah pada status ini.'], 422);
@@ -483,7 +483,7 @@ class AmiController extends Controller
         $this->assertReviewerForAssignment($request->user(), $amiFinding->assignment);
         if ($amiFinding->action_owner_id === $request->user()->id && !$request->user()->hasRole('Super Admin')) abort(403, 'Penanggung jawab tindak lanjut tidak boleh memverifikasi tindak lanjutnya sendiri.');
         if (!$this->cycleAllowsFollowupChanges($amiFinding->assignment)) {
-            return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Verifikasi temuan dikunci.'], 422);
+            return response()->json(['message' => 'Periode AMI tidak dapat menerima verifikasi pada status ini.'], 422);
         }
         if ($amiFinding->status !== 'submitted') {
             return response()->json(['message' => 'Temuan harus diajukan untuk verifikasi terlebih dahulu.'], 422);
@@ -531,7 +531,7 @@ class AmiController extends Controller
     {
         $this->assertAuditee($request->user(), $amiFinding);
         if (!$this->cycleAllowsFollowupChanges($amiFinding->assignment)) {
-            return response()->json(['message' => 'Periode AMI tidak sedang berlangsung. Unggah bukti tindak lanjut dikunci.'], 422);
+            return response()->json(['message' => 'Periode AMI tidak dapat menerima unggahan bukti tindak lanjut pada status ini.'], 422);
         }
         if (!in_array($amiFinding->status, ['open', 'in_progress', 'submitted', 'rejected'], true)) {
             return response()->json(['message' => 'Bukti tindak lanjut tidak dapat diubah pada status ini.'], 422);
