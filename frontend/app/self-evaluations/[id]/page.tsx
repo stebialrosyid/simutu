@@ -172,6 +172,20 @@ export default function SelfEvaluationDetailPage() {
     }
   }
 
+  async function deleteEvidence(evidence: Evidence) {
+    if (!window.confirm(`Hapus dokumen "${evidence.original_name}"? File yang dihapus tidak dapat dipulihkan.`)) return;
+    setSaving(true);
+    setError("");
+    try {
+      await api(`/self-evaluations/${id}/evidences/${evidence.id}`, { method: "DELETE" });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Bukti pendukung gagal dihapus.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function uploadEvidence(resultId: number, event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -322,7 +336,7 @@ export default function SelfEvaluationDetailPage() {
               </div>
               {result.follow_up_plan && <p className="mt-3 text-sm text-slate-600"><strong>Rencana tindak lanjut:</strong> {result.follow_up_plan}</p>}
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                {result.evidences.length ? <div className="flex flex-wrap gap-2">{result.evidences.map(evidence => <button key={evidence.id} onClick={() => void downloadEvidence(evidence)} className="rounded-lg border px-2.5 py-1.5 text-xs text-blue-700 hover:bg-blue-50">{evidence.original_name}</button>)}</div> : <div className="text-xs text-slate-500">Belum ada bukti pendukung.</div>}
+                {result.evidences.length ? <div className="flex flex-wrap gap-2">{result.evidences.map(evidence => <div key={evidence.id} className="flex items-center gap-1"><button onClick={() => void downloadEvidence(evidence)} className="rounded-lg border px-2.5 py-1.5 text-xs text-blue-700 hover:bg-blue-50">{evidence.original_name}</button>{editable && <button type="button" onClick={() => void deleteEvidence(evidence)} disabled={saving} aria-label={`Hapus ${evidence.original_name}`} title="Hapus dokumen" className="rounded-lg border border-red-200 p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-50"><Trash2 size={13}/></button>}</div>)}</div> : <div className="text-xs text-slate-500">Belum ada bukti pendukung.</div>}
                 {editable && <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-slate-50"><Paperclip size={14}/> Unggah bukti<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" className="hidden" onChange={event => void uploadEvidence(result.id, event)}/></label>}
               </div>
             </article>)}</div> : <div className="p-10 text-center text-sm text-slate-500">Belum ada indikator yang dinilai. Tambahkan penilaian untuk memulai.</div>}
