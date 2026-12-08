@@ -655,7 +655,7 @@ class AmiController extends Controller
                 && $this->selfEvaluationScopeMatchesAssignment($evaluation, $assignment);
         });
         if (!$hasAccess) abort(403, 'Bukti evaluasi diri ini tidak termasuk ruang lingkup audit Anda.');
-        return $this->downloadStoredEvidence($evidence);
+        return $this->downloadStoredEvidence($evidence, $request->boolean('inline'));
     }
 
     public function downloadEvidence(Request $request, AmiEvidence $amiEvidence)
@@ -715,52 +715,52 @@ class AmiController extends Controller
     }
 
     private function downloadStoredEvidence($evidence, bool $inline = false)
-    {
-        $filename = $this->safeEvidenceFilename($evidence->original_name);
-        $disk = $evidence->storage_disk ?: 'local';
-        $mimeType = $evidence->mime_type ?: 'application/octet-stream';
+{
+    $filename = $this->safeEvidenceFilename($evidence->original_name);
+    $disk = $evidence->storage_disk ?: 'local';
+    $mimeType = $evidence->mime_type ?: 'application/octet-stream';
 
-        if ($inline) {
-            $previewableTypes = [
-                'application/pdf',
-                'image/jpeg',
-                'image/png',
-                'image/gif',
-                'image/webp',
-            ];
+    if ($inline) {
+        $previewableTypes = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+            'image/gif',
+            'image/webp',
+        ];
 
-            abort_unless(
-                in_array(strtolower($mimeType), $previewableTypes, true),
-                415,
-                'Jenis dokumen ini tidak dapat ditampilkan langsung. Silakan unduh.'
-            );
-        }
-
-        if ($disk === 'google') {
-            $downloaded = app(\\App\\Services\\GoogleDriveStorage::class)
-                ->download($evidence->file_path);
-
-            $contents = $downloaded['stream'];
-        } else {
-            abort_unless(
-                Storage::disk($disk)->exists($evidence->file_path),
-                404
-            );
-
-            $contents = Storage::disk($disk)->get($evidence->file_path);
-        }
-
-        $disposition = $inline ? 'inline' : 'attachment';
-
-        return response($contents, 200, [
-            'Content-Type' => $mimeType,
-            'Content-Disposition' => $disposition . '; filename="' . addcslashes($filename, '"\\') . '"; filename*=UTF-8\\'\\'' . rawurlencode($filename),
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-store',
-        ]);
+        abort_unless(
+            in_array(strtolower($mimeType), $previewableTypes, true),
+            415,
+            'Jenis dokumen ini tidak dapat ditampilkan langsung. Silakan unduh.'
+        );
     }
 
-    private function safeEvidenceFilename(?string $filename): string
+    if ($disk === 'google') {
+        $downloaded = app(\App\Services\GoogleDriveStorage::class)
+            ->download($evidence->file_path);
+
+        $contents = $downloaded['stream'];
+    } else {
+        abort_unless(
+            Storage::disk($disk)->exists($evidence->file_path),
+            404
+        );
+
+        $contents = Storage::disk($disk)->get($evidence->file_path);
+    }
+
+    $disposition = $inline ? 'inline' : 'attachment';
+
+    return response($contents, 200, [
+        'Content-Type' => $mimeType,
+        'Content-Disposition' => $disposition . '; filename="' . addcslashes($filename, '"\\') . '"; filename*=UTF-8\'\'' . rawurlencode($filename),
+        'X-Content-Type-Options' => 'nosniff',
+        'Cache-Control' => 'private, no-store',
+    ]);
+}
+
+private function safeEvidenceFilename(?string $filename): string
     {
         $filename = str_replace('\\', '/', (string) $filename);
         $filename = basename($filename);
