@@ -7,6 +7,7 @@ use App\Models\AmiFinding;
 use App\Models\QualityImprovementProgram;
 use App\Models\QualityImprovementEvidence;
 use App\Services\GoogleDriveStorage;
+use App\Services\GoogleDriveStorage;
 use App\Models\RtmAction;
 use App\Models\SelfEvaluation;
 use App\Models\StandardIndicator;
@@ -170,7 +171,7 @@ class QualityImprovementController extends Controller
         if (config('google_drive.enabled')) {
             $folderId = config('google_drive.quality_improvement_folder_id');
             abort_unless($folderId, 500, 'Folder Google Drive bukti Peningkatan Mutu belum dikonfigurasi.');
-            $uploaded = app(\\App\\Services\\GoogleDriveStorage::class)->upload($file, $folderId, $filename);
+            $uploaded = app(GoogleDriveStorage::class)->upload($file, $folderId, $filename);
             $path = $uploaded['id'];
             $disk = 'google';
             $mimeType = $uploaded['mime_type'] ?: $file->getMimeType();
@@ -208,7 +209,7 @@ class QualityImprovementController extends Controller
         }
 
         if ($disk === 'google') {
-            $contents = app(\\App\\Services\\GoogleDriveStorage::class)->download($evidence->file_path)['stream'];
+            $contents = app(GoogleDriveStorage::class)->download($evidence->file_path)['stream'];
         } else {
             abort_unless(Storage::disk($disk)->exists($evidence->file_path), 404);
             $contents = Storage::disk($disk)->get($evidence->file_path);
@@ -230,7 +231,7 @@ class QualityImprovementController extends Controller
 
         $evidence->delete();
         if ($evidence->storage_disk === 'google') {
-            app(\\App\\Services\\GoogleDriveStorage::class)->trash($evidence->file_path);
+            app(GoogleDriveStorage::class)->trash($evidence->file_path);
         } else {
             Storage::disk($evidence->storage_disk ?: 'local')->delete($evidence->file_path);
         }
