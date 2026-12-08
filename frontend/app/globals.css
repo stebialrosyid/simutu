@@ -973,3 +973,150 @@ html[data-simutu-theme="apex"] .simutu-loading-mark { background:#2d7882; }
  .rtm-print-footer { display:block !important; margin-top:18px !important; text-align:center; color:#64748b !important; font-size:8pt !important; }
  a { color:#111827 !important; text-decoration:none !important; }
 }
+
+
+/* Veltrix Dark-inspired institutional dashboard preset.
+   This is a native SIMUTU implementation; no third-party template assets are required. */
+html[data-simutu-theme="veltrix-dark"] { color-scheme: dark; }
+html[data-simutu-theme="veltrix-dark"] body {
+  color:#e5edf7;
+  background:#0b1220;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-app,
+html[data-simutu-theme="veltrix-dark"] .simutu-main,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content,
+html[data-simutu-theme="veltrix-dark"] .simutu-content {
+  color:#e5edf7;
+  background:linear-gradient(145deg,#0b1220 0%,#111c2e 100%) !important;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-sidebar {
+  color:#cbd5e1;
+  background:linear-gradient(180deg,#111827 0%,#0f172a 58%,#101b2c 100%);
+  border-right:1px solid #263449;
+  box-shadow:8px 0 30px rgba(0,0,0,.22);
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-brand-mark {
+  color:#fff;background:linear-gradient(145deg,#2563eb,#0f9f9a);
+  box-shadow:0 8px 22px rgba(37,99,235,.25);
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-nav-label { color:#71839d; }
+html[data-simutu-theme="veltrix-dark"] .simutu-nav a,
+html[data-simutu-theme="veltrix-dark"] .simutu-nav .simutu-nav-static,
+html[data-simutu-theme="veltrix-dark"] .simutu-logout { color:#aebed2; }
+html[data-simutu-theme="veltrix-dark"] .simutu-nav a:hover { color:#fff;background:#1e293b; }
+html[data-simutu-theme="veltrix-dark"] .simutu-nav .simutu-nav-active {
+  color:#fff;background:linear-gradient(100deg,rgba(59,130,246,.28),rgba(20,184,166,.13));
+  box-shadow:inset 3px 0 #60a5fa;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-sidebar-foot,
+html[data-simutu-theme="veltrix-dark"] .simutu-sidebar-profile { border-color:#263449; }
+html[data-simutu-theme="veltrix-dark"] .simutu-topbar {
+  color:#e5edf7;background:rgba(15,23,42,.92);border-bottom:1px solid #263449;
+  box-shadow:0 5px 22px rgba(0,0,0,.12);
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-topbar-title,
+html[data-simutu-theme="veltrix-dark"] .simutu-user-name { color:#e7eef8; }
+html[data-simutu-theme="veltrix-dark"] .simutu-topbar-sub,
+html[data-simutu-theme="veltrix-dark"] .simutu-user-role { color:#8fa1b8; }
+html[data-simutu-theme="veltrix-dark"] .simutu-user-chip {
+  background:#172338;border-color:#2a3a51;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-hero {
+  background:
+    radial-gradient(circle at 84% 18%,rgba(20,184,166,.2),transparent 29%),
+    linear-gradient(115deg,#172a45 0%,#1d4166 58%,#155e68 100%);
+  box-shadow:0 18px 42px rgba(0,0,0,.2);
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-stat-card,
+html[data-simutu-theme="veltrix-dark"] .simutu-panel {
+  color:#dbe6f4;background:#172338;border-color:#2b3a50;
+  box-shadow:0 8px 24px rgba(0,0,0,.14);
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-stat-top,
+html[data-simutu-theme="veltrix-dark"] .simutu-panel-subtitle,
+html[data-simutu-theme="veltrix-dark"] .simutu-stat-note { color:#91a3ba; }
+html[data-simutu-theme="veltrix-dark"] .simutu-stat-value,
+html[data-simutu-theme="veltrix-dark"] .simutu-panel-title,
+html[data-simutu-theme="veltrix-dark"] .simutu-ppepp-name,
+html[data-simutu-theme="veltrix-dark"] .simutu-activity-title { color:#e6eef8; }
+html[data-simutu-theme="veltrix-dark"] .simutu-stat-icon {
+  color:#8bc5ff;background:#203b5d;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-ppepp-step {
+  background:linear-gradient(145deg,#1b2a40,#172338);border-color:#30425a;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-activity-item { border-color:#2a3a50; }
+html[data-simutu-theme="veltrix-dark"] .simutu-activity-meta { color:#8fa1b8; }
+html[data-simutu-theme="veltrix-dark"] .simutu-footer { color:#73849a; }
+html[data-simutu-theme="veltrix-dark"] .simutu-mobile-toggle { color:#dbeafe; }
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content main,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content main.min-h-screen,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content > div.min-h-screen {
+  color:#e5edf7;background:#0f172a !important;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .bg-white,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .bg-white\/90 {
+  color:#e5edf7 !important;background:#172338 !important;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .bg-slate-50,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .bg-slate-100 {
+  background:#1b2a40 !important;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .text-slate-900,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .text-slate-800,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .text-slate-700,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content h1,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content h2,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content h3 {
+  color:#e5edf7 !important;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .text-slate-600,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .text-slate-500,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .text-slate-400 {
+  color:#9aacc2 !important;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .border,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .border-slate-100,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .border-slate-200,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .border-slate-300 {
+  border-color:#304158 !important;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content input:not([type="checkbox"]):not([type="radio"]),
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content select,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content textarea {
+  color:#e5edf7;background:#0f1a2b;border-color:#3a4d66;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content input::placeholder,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content textarea::placeholder { color:#71839a; }
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content thead,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content thead th {
+  color:#cbd8e8;background:#203149 !important;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content tbody tr { border-color:#2a3a50; }
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content tbody tr:hover { background:#203149 !important; }
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .divide-y > :not([hidden]) ~ :not([hidden]) {
+  border-color:#304158;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .text-blue-700,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content a { color:#8bc5ff; }
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .bg-blue-50 { background:#1d3552 !important; }
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .bg-emerald-50 { background:#173b38 !important; }
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .text-emerald-700 { color:#75d6bd !important; }
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .bg-red-50 { background:#482b34 !important; }
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content .text-red-700 { color:#ffaaa7 !important; }
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content button.border,
+html[data-simutu-theme="veltrix-dark"] .simutu-module-content a.border {
+  border-color:#40536d;
+}
+html[data-simutu-theme="veltrix-dark"] .simutu-loading-mark { background:#2563eb; }
+html[data-simutu-theme="veltrix-dark"] .simutu-shell-loading { color:#e5edf7;background:#0f172a; }
+@media(max-width:760px) {
+  html[data-simutu-theme="veltrix-dark"] .simutu-sidebar { background:linear-gradient(180deg,#111827,#0f172a); }
+}
+@media print {
+  html[data-simutu-theme="veltrix-dark"] body,
+  html[data-simutu-theme="veltrix-dark"] .simutu-module-content,
+  html[data-simutu-theme="veltrix-dark"] .simutu-module-content main {
+    color:#111827 !important;background:#fff !important;
+  }
+}
