@@ -67,6 +67,7 @@ class SelfEvaluationController extends Controller
             return $data;
         }
 
+        abort_if(!$id, 422, 'Pilih data ruang lingkup evaluasi terlebih dahulu.');
         $valid = match ($type) {
             'faculty' => Faculty::where('institution_id', $institutionId)->whereKey($id)->exists(),
             'study_program' => StudyProgram::whereHas('faculty', fn ($q) => $q->where('institution_id', $institutionId))->whereKey($id)->exists(),
@@ -84,8 +85,11 @@ class SelfEvaluationController extends Controller
     {
         if ($this->isGlobalReader($user)) return;
         $scopes = DB::table('user_ami_scopes')->where('user_id', $user->id)->get();
-        $programIdsByFaculty = [];
-        $query->where(function ($outer) use ($scopes, &$programIdsByFaculty) {
+        if ($scopes->isEmpty()) {
+            $query->whereRaw('1 = 0');
+            return;
+        }
+        $query->where(function ($outer) use ($scopes) {
             foreach ($scopes as $scope) {
                 if ($scope->auditee_type === 'institution') {
                     $outer->orWhere('institution_id', $scope->auditee_id);
@@ -128,7 +132,7 @@ class SelfEvaluationController extends Controller
             'institution_id' => ['required', 'exists:institutions,id'],
             'academic_year_id' => ['nullable', 'exists:academic_years,id'],
             'scope_type' => ['nullable', Rule::in(['institution', 'faculty', 'study_program', 'unit'])],
-            'scope_id' => ['nullable', 'integer', 'min:1', 'required_unless:scope_type,institution'],
+            'scope_id' => ['nullable', 'integer', 'min:1'],
             'title' => ['required', 'string', 'max:200'],
             'period_start' => ['required', 'date'],
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
