@@ -116,6 +116,7 @@ class AmiController extends Controller
             'study_programs' => StudyProgram::select('id', 'faculty_id', 'code', 'name')->with('faculty:id,name')->orderBy('name')->get(),
             'units' => Unit::select('id', 'code', 'name')->orderBy('name')->get(),
             'users' => User::where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
+            'auditors' => User::where('is_active', true)->whereHas('roles', fn ($q) => $q->whereIn('name', ['Auditor', 'Super Admin']))->select('id', 'name')->orderBy('name')->get(),
         ]);
     }
 
@@ -279,6 +280,14 @@ class AmiController extends Controller
             'auditor_ids.*' => ['integer', 'distinct', Rule::exists('users', 'id')->where('is_active', true)],
             'scope_note' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $eligibleAuditors = User::whereIn('id', $data['auditor_ids'])
+            ->where('is_active', true)
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', ['Auditor', 'Super Admin']))
+            ->count();
+        if ($eligibleAuditors !== count($data['auditor_ids'])) {
+            return response()->json(['message' => 'Tim audit hanya boleh berisi akun dengan peran Auditor atau Super Admin yang aktif.'], 422);
+        }
 
         $facultyId = null; $programId = null; $unitId = null;
         if ($data['auditee_type'] === 'faculty') {
