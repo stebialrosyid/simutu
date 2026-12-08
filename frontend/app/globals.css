@@ -339,3 +339,21 @@ button:active { transform:none; }
   .simutu-sidebar { border-right:0; border-bottom:1px solid #e1e6df; }
   .simutu-hero { padding:22px 20px; }
 }
+
+
+/* Dashboard finishing touches */
+.simutu-content { padding-top:26px; }
+.simutu-hero { min-height:156px; }
+.simutu-stat-grid { margin-top:18px; }
+.simutu-stat-card { min-height:132px; }
+.simutu-panel-grid { align-items:start; margin-top:16px; }
+.simutu-panel { min-width:0; }
+.simutu-ppepp-grid { gap:8px; }
+.simutu-ppepp-step { min-height:78px; padding:12px 10px; }
+.simutu-activity-item { border-color:#edf0eb; }
+.simutu-footer { margin-top:18px; }
+@media (max-width:760px) {
+  .simutu-content { padding-top:20px; }
+  .simutu-panel-grid { align-items:stretch; }
+  .simutu-panel { min-height:0; }
+}
