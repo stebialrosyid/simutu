@@ -8,13 +8,16 @@ use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\SelfEvaluationController;
 use App\Http\Controllers\Api\AmiController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\AppearanceController;
 
 Route::prefix('v1')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
     Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
-        Route::get('/me', [AuthController::class, 'me']);\n        Route::get('/appearance', [AppearanceController::class, 'show']);\n        Route::put('/appearance', [AppearanceController::class, 'update'])->middleware('permission:users.manage');
+        Route::get('/me', [AuthController::class, 'me']);
+        Route::get('/appearance', [AppearanceController::class, 'show']);
+        Route::put('/appearance', [AppearanceController::class, 'update'])->middleware('permission:users.manage');
         Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('permission:dashboard.view');
 
         Route::middleware('permission:users.view')->get('/users', [UserController::class, 'index']);
