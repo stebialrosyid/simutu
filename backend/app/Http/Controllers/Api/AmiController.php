@@ -82,6 +82,50 @@ class AmiController extends Controller
         return response()->json(['message' => 'Periode AMI berhasil dibuat.', 'data' => $cycle], 201);
     }
 
+    public function report(AmiCycle $amiCycle)
+    {
+        $amiCycle->load([
+            'institution:id,name',
+            'assignments.faculty:id,name',
+            'assignments.studyProgram:id,name',
+            'assignments.unit:id,name',
+            'assignments.checklistItems',
+            'assignments.findings.actionOwner:id,name',
+        ]);
+
+        $assignments = $amiCycle->assignments;
+        $findings = $assignments->flatMap(fn ($assignment) => $assignment->findings);
+        $checklist = $assignments->flatMap(fn ($assignment) => $assignment->checklistItems);
+
+        return response()->json([
+            'cycle' => $amiCycle,
+            'summary' => [
+                'assignments_total' => $assignments->count(),
+                'assignments_reviewed' => $assignments->where('status', 'reviewed')->count(),
+                'indicators_total' => $checklist->count(),
+                'indicators_assessed' => $checklist->where('assessment_status', '!=', 'not_assessed')->count(),
+                'findings_total' => $findings->count(),
+                'major_nc' => $findings->where('finding_type', 'major_nc')->count(),
+                'minor_nc' => $findings->where('finding_type', 'minor_nc')->count(),
+                'observations' => $findings->where('finding_type', 'observation')->count(),
+                'good_practices' => $findings->where('finding_type', 'good_practice')->count(),
+                'follow_up_verified' => $findings->where('status', 'verified')->count(),
+                'follow_up_open' => $findings->whereIn('status', ['open', 'in_progress', 'submitted', 'rejected'])->count(),
+                'follow_up_overdue' => $findings->filter(fn ($finding) => $finding->due_date && $finding->due_date->isPast() && !in_array($finding->status, ['verified', 'closed'], true))->count(),
+            ],
+            'assignments' => $assignments->map(fn ($assignment) => [
+                'id' => $assignment->id,
+                'auditee_type' => $assignment->auditee_type,
+                'auditee_name' => $assignment->studyProgram?->name ?? $assignment->faculty?->name ?? $assignment->unit?->name ?? $amiCycle->institution->name,
+                'status' => $assignment->status,
+                'indicators_total' => $assignment->checklistItems->count(),
+                'indicators_assessed' => $assignment->checklistItems->where('assessment_status', '!=', 'not_assessed')->count(),
+                'findings_total' => $assignment->findings->count(),
+            ])->values(),
+            'findings' => $findings->values(),
+        ]);
+    }
+
     public function showCycle(AmiCycle $amiCycle)
     {
         $amiCycle->load([
