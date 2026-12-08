@@ -563,3 +563,196 @@ button:active { transform:none; }
   .simutu-hero-icon { width:62px;height:62px;flex-basis:62px; }
   .simutu-stat-card { min-height:128px;padding:16px 14px 15px 18px; }
 }
+
+
+/* Apex-inspired SIMUTU design system — adapted for Next.js + Laravel API */
+:root {
+  --ui-bg:#f3f5f2;
+  --ui-panel:#ffffff;
+  --ui-panel-soft:#f8faf7;
+  --ui-ink:#24372b;
+  --ui-muted:#77847a;
+  --ui-line:#e2e9e1;
+  --ui-brand:#315d43;
+  --ui-brand-strong:#244a35;
+  --ui-brand-soft:#eaf1e8;
+  --ui-radius:14px;
+  --ui-shadow:0 4px 14px rgba(30,55,37,.055),0 1px 2px rgba(30,55,37,.035);
+}
+body { background:var(--ui-bg);color:var(--ui-ink); }
+.simutu-sidebar {
+  width:260px;flex-basis:260px;padding:23px 16px 17px;
+  background:linear-gradient(180deg,#244936 0%,#1d3c2c 54%,#183526 100%);
+  border-right:1px solid #1b3929;
+  box-shadow:6px 0 24px rgba(23,52,34,.09);
+}
+.simutu-brand { padding:0 9px 30px; }
+.simutu-brand-mark {
+  width:42px;height:42px;border-radius:12px;
+  color:#244a35;background:linear-gradient(145deg,#f0f6ed,#cfe1cc);
+  box-shadow:0 5px 13px rgba(8,26,14,.2);
+}
+.simutu-brand-name { color:#f6faf5;font-size:18px;letter-spacing:.09em; }
+.simutu-brand-sub { color:#adc2b0;font-size:9px;line-height:1.6; }
+.simutu-nav-label { padding:10px 12px 10px;color:#91ae98;font-size:9px;letter-spacing:.15em; }
+.simutu-nav { gap:4px; }
+.simutu-nav a {
+  min-height:42px;padding:10px 12px;border-radius:9px;
+  color:#c5d5c7;font-size:12px;font-weight:560;
+}
+.simutu-nav a:hover { color:#fff;background:rgba(255,255,255,.09);transform:none; }
+.simutu-nav .simutu-nav-active {
+  color:#fff;background:rgba(228,242,225,.14);
+  box-shadow:inset 3px 0 #c1d9b9,0 3px 9px rgba(10,29,17,.09);
+}
+.simutu-sidebar-foot { border-color:rgba(222,239,221,.15); }
+.simutu-sidebar .simutu-avatar {
+  color:#284d36;background:#e2eddf;box-shadow:none;
+}
+.simutu-sidebar .simutu-user-name { color:#f1f7f0; }
+.simutu-sidebar .simutu-user-role,.simutu-sidebar .text-slate-500 { color:#a8beab; }
+.simutu-logout { color:#c4d5c6;font-size:12px; }
+.simutu-topbar {
+  min-height:72px;padding:12px 30px;
+  background:rgba(255,255,255,.96);border-bottom:1px solid #e5ebe4;
+  box-shadow:0 2px 9px rgba(36,57,39,.035);backdrop-filter:blur(14px);
+}
+.simutu-topbar-title { color:#263b2d;font-size:13px;font-weight:750; }
+.simutu-topbar-sub { color:#8a968c;font-size:10px; }
+.simutu-user-chip { padding:6px 11px 6px 6px;border-radius:11px;border-color:#e5ebe4;box-shadow:0 2px 7px rgba(34,55,38,.04); }
+.simutu-main { background:var(--ui-bg); }
+.simutu-module-content {
+  min-height:calc(100vh - 72px);
+  background:linear-gradient(145deg,#f5f7f3 0%,#eff3ed 100%) !important;
+  padding-bottom:28px;
+}
+.simutu-module-content > main.min-h-screen,
+.simutu-module-content > div.min-h-screen {
+  min-height:calc(100vh - 72px);
+  background:transparent !important;
+}
+.simutu-module-content > main.min-h-screen > header,
+.simutu-module-content > div.min-h-screen > header {
+  position:relative;
+  padding:18px 28px;
+  background:rgba(255,255,255,.94);
+  border-bottom:1px solid var(--ui-line);
+  box-shadow:0 2px 8px rgba(31,55,37,.025);
+}
+.simutu-module-content > main.min-h-screen > header > div,
+.simutu-module-content > div.min-h-screen > header > div {
+  max-width:1440px;
+}
+.simutu-module-content > main.min-h-screen > header h1,
+.simutu-module-content > div.min-h-screen > header h1 {
+  color:#263b2d;font-size:21px;font-weight:760;letter-spacing:-.035em;
+}
+.simutu-module-content > main.min-h-screen > header p,
+.simutu-module-content > div.min-h-screen > header p { line-height:1.6; }
+.simutu-module-content > main.min-h-screen > header a,
+.simutu-module-content > div.min-h-screen > header a {
+  border-radius:9px;color:#5d7562;
+}
+.simutu-module-content > main.min-h-screen > header a:hover,
+.simutu-module-content > div.min-h-screen > header a:hover { background:#edf3eb; }
+.simutu-module-content > main.min-h-screen > div:not(header),
+.simutu-module-content > div.min-h-screen > main {
+  color:var(--ui-ink);
+}
+.simutu-module-content h1,.simutu-module-content h2,.simutu-module-content h3 {
+  color:#2b4031;letter-spacing:-.025em;
+}
+.simutu-module-content p { line-height:1.65; }
+.simutu-module-content section.rounded-xl,
+.simutu-module-content section.rounded-2xl,
+.simutu-module-content article.rounded-xl,
+.simutu-module-content article.rounded-2xl,
+.simutu-module-content div.overflow-hidden.rounded-2xl,
+.simutu-module-content div.overflow-hidden.rounded-xl {
+  border-color:var(--ui-line);
+  border-radius:var(--ui-radius);
+  background:var(--ui-panel);
+  box-shadow:var(--ui-shadow);
+}
+.simutu-module-content .bg-slate-50 { background:#f7f9f6; }
+.simutu-module-content .bg-white { background:#fff; }
+.simutu-module-content .border-slate-200,
+.simutu-module-content .border-slate-300 { border-color:var(--ui-line); }
+.simutu-module-content .text-slate-900,
+.simutu-module-content .text-slate-800 { color:#293e30; }
+.simutu-module-content .text-slate-700 { color:#46584a; }
+.simutu-module-content .text-slate-600 { color:#66766a; }
+.simutu-module-content .text-slate-500 { color:#7e8b80; }
+.simutu-module-content .text-slate-400 { color:#96a197; }
+.simutu-module-content .text-blue-700 { color:#315f43; }
+.simutu-module-content .bg-blue-50 { background:#eaf1e8; }
+.simutu-module-content .bg-blue-100 { background:#e2ecdf; }
+.simutu-module-content .bg-blue-600,
+.simutu-module-content .bg-blue-700 { background:#315d43; }
+.simutu-module-content .hover\\:bg-blue-700:hover,
+.simutu-module-content .hover\\:bg-blue-800:hover { background:#244a35; }
+.simutu-module-content .border-blue-200 { border-color:#cfdfcc; }
+.simutu-module-content .text-emerald-800,
+.simutu-module-content .text-emerald-700 { color:#356447; }
+.simutu-module-content .bg-emerald-50 { background:#edf5ed; }
+.simutu-module-content .border-emerald-200 { border-color:#d5e5d3; }
+.simutu-module-content button {
+  border-radius:9px;
+  font-weight:620;
+  transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease,transform .15s ease;
+}
+.simutu-module-content button:hover { box-shadow:0 3px 8px rgba(35,59,39,.08); }
+.simutu-module-content button:active { transform:translateY(1px); }
+.simutu-module-content button.bg-blue-700,
+.simutu-module-content button.bg-blue-600 {
+  color:#fff;background:linear-gradient(135deg,#396d4d,#2b583d);
+  box-shadow:0 3px 8px rgba(43,88,61,.13);
+}
+.simutu-module-content button.bg-blue-700:hover,
+.simutu-module-content button.bg-blue-600:hover { background:#244a35; }
+.simutu-module-content input:not([type="checkbox"]):not([type="radio"]),
+.simutu-module-content select,
+.simutu-module-content textarea {
+  min-height:40px;padding:9px 11px;
+  color:#2d4032;background:#fff;border:1px solid #dce5da;border-radius:9px;
+  box-shadow:inset 0 1px 2px rgba(33,55,37,.025);
+}
+.simutu-module-content textarea { min-height:88px; }
+.simutu-module-content input:focus,
+.simutu-module-content select:focus,
+.simutu-module-content textarea:focus {
+  border-color:#82a487 !important;
+  box-shadow:0 0 0 3px rgba(81,125,88,.12);
+}
+.simutu-module-content table { border-collapse:separate;border-spacing:0; }
+.simutu-module-content thead th {
+  color:#637468;background:#f5f8f4;border-color:#e7ede5;
+  font-size:10px;font-weight:750;letter-spacing:.055em;text-transform:uppercase;
+}
+.simutu-module-content tbody tr { transition:background-color .12s ease; }
+.simutu-module-content tbody tr:hover { background:#f6f9f5; }
+.simutu-module-content tbody td { color:#506054;border-color:#edf1eb; }
+.simutu-module-content .rounded-full { font-weight:650; }
+.simutu-module-content .bg-green-50 { background:#edf5ed; }
+.simutu-module-content .text-green-700 { color:#386747; }
+.simutu-module-content .border-green-200 { border-color:#d3e5d2; }
+.simutu-module-content .bg-red-50 { background:#fff2f0; }
+.simutu-module-content .text-red-700 { color:#a84b43; }
+.simutu-module-content .border-red-200 { border-color:#f0d7d3; }
+.simutu-shell-loading { background:linear-gradient(145deg,#f8faf7,#edf2eb); }
+.simutu-loading-mark { color:#fff;background:#315d43;box-shadow:0 8px 20px rgba(43,88,61,.15); }
+
+@media(max-width:1050px) {
+  .simutu-sidebar { width:238px;flex-basis:238px; }
+  .simutu-module-content > main.min-h-screen > header,
+  .simutu-module-content > div.min-h-screen > header { padding:16px 22px; }
+}
+@media(max-width:760px) {
+  .simutu-sidebar { background:linear-gradient(180deg,#244936,#183526); }
+  .simutu-topbar { padding:10px 16px; }
+  .simutu-module-content { min-height:calc(100vh - 68px); }
+  .simutu-module-content > main.min-h-screen > header,
+  .simutu-module-content > div.min-h-screen > header { padding:14px 16px; }
+  .simutu-module-content > main.min-h-screen > header > div,
+  .simutu-module-content > div.min-h-screen > header > div { align-items:flex-start; }
+}
