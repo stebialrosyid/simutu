@@ -115,6 +115,7 @@ class SelfEvaluationController extends Controller
                 'faculties' => Faculty::orderBy('name')->get(['id', 'institution_id', 'name']),
                 'study_programs' => StudyProgram::with('faculty:id,name')->orderBy('name')->get(['id', 'faculty_id', 'name']),
                 'units' => Unit::orderBy('name')->get(['id', 'institution_id', 'name']),
+                'allowed_scope_types' => ['institution', 'faculty', 'study_program', 'unit'],
             ]);
         }
 
@@ -141,11 +142,26 @@ class SelfEvaluationController extends Controller
             $institutions = Institution::whereIn('id', $institutionIds)->orderBy('name')->get(['id', 'name']);
         }
 
+        $allowedScopeTypes = [];
+        if ($scopes->contains('auditee_type', 'institution')) {
+            $allowedScopeTypes = ['institution', 'faculty', 'study_program', 'unit'];
+        } else {
+            foreach ($scopes as $scope) {
+                if ($scope->auditee_type === 'faculty') {
+                    $allowedScopeTypes = array_merge($allowedScopeTypes, ['faculty', 'study_program']);
+                } else {
+                    $allowedScopeTypes[] = $scope->auditee_type;
+                }
+            }
+            $allowedScopeTypes = array_values(array_unique($allowedScopeTypes));
+        }
+
         return response()->json([
             'institutions' => $institutions,
             'faculties' => $faculties,
             'study_programs' => $programs,
             'units' => $units,
+            'allowed_scope_types' => $allowedScopeTypes,
         ]);
     }
 
