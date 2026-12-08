@@ -53,6 +53,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const permissions = profile.roles.flatMap(role => role.permissions.map(permission => permission.name));
   const visibleNavigation = navigation.filter(item => permissions.includes(item.permission));
   const roleName = profile.roles.map(role => role.name).join(", ") || "Pengguna";
+  const activeItem = [...visibleNavigation].sort((a, b) => b.href.length - a.href.length).find(item => pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/")));
+  const pageTitle = activeItem?.label || "Ruang Kerja";
   const initials = profile.name.split(" ").slice(0, 2).map(part => part[0]).join("").toUpperCase();
 
   async function logout() {
@@ -86,7 +88,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <header className="simutu-topbar">
           <div className="flex items-center gap-3">
             <button className="simutu-mobile-toggle" aria-label={menuOpen ? "Tutup navigasi" : "Buka navigasi"} onClick={() => setMenuOpen(value => !value)}>{menuOpen ? <X size={21}/> : <Menu size={21}/>}</button>
-            <div><div className="simutu-topbar-title">Ruang Kerja SIMUTU</div><div className="simutu-topbar-sub">Sistem Penjaminan Mutu Internal · STEBIA</div></div>
+            <div><div className="simutu-topbar-title">{pageTitle}</div><div className="simutu-topbar-sub">Sistem Penjaminan Mutu Internal · STEBIA</div></div>
           </div>
           <div className="simutu-user-chip"><div className="simutu-avatar">{initials}</div><div className="hidden sm:block"><div className="simutu-user-name">{profile.name}</div><div className="simutu-user-role">{roleName}</div></div></div>
         </header>
