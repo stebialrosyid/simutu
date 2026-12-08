@@ -27,9 +27,14 @@ export default function AmiPage() {
   const load=useCallback(async()=>{
     setLoading(true);setError("");
     try {
-      const [result,orgs]=await Promise.all([api<Page<Cycle>>("/ami/cycles?per_page=100"),api<{id:number;name:string}[]>("/institutions")]);
-      setCycles(result.data);setInstitutions(orgs);
-      if(!form.institution_id&&orgs.length)setForm(v=>({...v,institution_id:String(orgs[0].id)}));
+      const [result,me]=await Promise.all([api<Page<Cycle>>("/ami/cycles?per_page=100"),api<Me>("/me")]);
+      const manager=me.user.roles.some(r=>r.permissions.some(p=>p.name==="audit.manage"));
+      setCycles(result.data);setCanManage(manager);
+      if(manager){
+        const orgs=await api<{id:number;name:string}[]>("/institutions");
+        setInstitutions(orgs);
+        if(!form.institution_id&&orgs.length)setForm(v=>({...v,institution_id:String(orgs[0].id)}));
+      }
     } catch(e) { const m=e instanceof Error?e.message:"Gagal memuat data AMI.";setError(m);if(m.toLowerCase().includes("unauthenticated"))router.replace("/login"); }
     finally {setLoading(false);}
   },[form.institution_id,router]);
