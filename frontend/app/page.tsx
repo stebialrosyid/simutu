@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import {
   LayoutDashboard, Building2, GraduationCap, Users, ClipboardCheck,
-  FileText, Settings, LogOut, Menu, X, ShieldCheck, Activity, Sparkles
+  FileText, Settings, LogOut, Menu, X, ShieldCheck, Activity
 } from "lucide-react";
 
 type CurrentUser = { name: string; roles: { name: string }[] };
@@ -87,9 +87,9 @@ export default function Home() {
       <aside className={`simutu-sidebar ${mobileMenu ? "simutu-sidebar-open" : ""}`}>
         <div className="simutu-brand">
           <div className="simutu-brand-mark"><ShieldCheck size={23} /></div>
-          <div><div className="simutu-brand-name">SIMUTU</div><div className="simutu-brand-sub">STEBIA · Quality System</div></div>
+          <div><div className="simutu-brand-name">SIMUTU</div><div className="simutu-brand-sub">STEBIA · Sistem Penjaminan Mutu</div></div>
         </div>
-        <div className="simutu-nav-label">Workspace</div>
+        <div className="simutu-nav-label">Menu Utama</div>
         <nav className="simutu-nav">
           {menu.filter(([label]) => !menuPermissions[label] || permissions.includes(menuPermissions[label])).map(([label, Icon, href]) => {
             const active = label === "Dashboard";
@@ -121,16 +121,16 @@ export default function Home() {
         <div className="simutu-content">
           <div className="simutu-hero">
             <div className="simutu-hero-copy">
-              <div className="simutu-hero-kicker"><Sparkles size={12} className="inline mr-2" /> Quality Assurance · STEBIA</div>
+              <div className="simutu-hero-kicker">PENJAMINAN MUTU INTERNAL · STEBIA</div>
               <h1>Satu Sistem untuk Mutu yang Lebih Terukur.</h1>
-              <p>{data?.institution?.name || "Sekolah Tinggi Ekonomi dan Bisnis Islam Al Rosyid Bojonegoro Jawa Timur"} · Pusat kendali penjaminan mutu, evaluasi, dan peningkatan berkelanjutan institusi.</p>
+              <p>{data?.institution?.name || "Sekolah Tinggi Ekonomi dan Bisnis Islam Al Rosyid Bojonegoro Jawa Timur"} · Pengelolaan standar, evaluasi, audit, dan peningkatan mutu institusi dalam satu sistem.</p>
             </div>
             <div className="simutu-hero-icon"><Activity size={43} strokeWidth={1.5} /></div>
           </div>
 
           <div className="flex items-end justify-between gap-4 mt-8 mb-4">
-            <div><div className="simutu-eyebrow">Institution overview</div><h2 className="text-lg font-extrabold text-slate-800 mt-1">Ringkasan Institusi</h2></div>
-            <div className="text-[11px] text-slate-400">{loading ? "Memuat data..." : "Data terkini"}</div>
+            <div><div className="simutu-eyebrow">GAMBARAN INSTITUSI</div><h2 className="text-lg font-extrabold text-slate-800 mt-1">Ringkasan Institusi</h2></div>
+            <div className="text-[11px] text-slate-400">{loading ? "Memuat data..." : "Data saat ini"}</div>
           </div>
 
           {error && <div className="simutu-alert">{error}</div>}
