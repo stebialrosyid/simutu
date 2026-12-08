@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class QualityImprovementProgram extends Model
 {
@@ -31,4 +32,5 @@ class QualityImprovementProgram extends Model
     public function responsible(): BelongsTo { return $this->belongsTo(User::class, 'responsible_user_id'); }
     public function evaluator(): BelongsTo { return $this->belongsTo(User::class, 'evaluated_by'); }
     public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
+    public function progressEntries(): HasMany { return $this->hasMany(QualityImprovementProgress::class, 'quality_improvement_program_id')->latest(); }
 }

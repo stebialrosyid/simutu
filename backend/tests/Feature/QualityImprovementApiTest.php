@@ -49,6 +49,15 @@ class QualityImprovementApiTest extends TestCase
             ->assertOk()->assertJsonPath('data.status', 'approved');
         $this->patchJson("/api/v1/quality-improvements/{$id}/status", ['status' => 'in_progress'])
             ->assertOk()->assertJsonPath('data.status', 'in_progress');
+
+        $this->postJson("/api/v1/quality-improvements/{$id}/progress", [
+            'note' => 'Rapat koordinasi awal telah dilaksanakan dan jadwal monitoring disusun.',
+        ])->assertCreated()->assertJsonPath('data.note', 'Rapat koordinasi awal telah dilaksanakan dan jadwal monitoring disusun.');
+
+        $this->getJson("/api/v1/quality-improvements/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.progress_entries.0.note', 'Rapat koordinasi awal telah dilaksanakan dan jadwal monitoring disusun.');
+
         $this->patchJson("/api/v1/quality-improvements/{$id}/status", [
             'status' => 'completed',
             'result_description' => 'Jadwal monitoring telah ditetapkan dan dilaksanakan.',
