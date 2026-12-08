@@ -110,6 +110,53 @@ class AmiController extends Controller
             ->pluck('id');
     }
 
+    private function applySelfEvaluationScopeFilter($query, AmiAssignment $assignment): void
+    {
+        if ($assignment->auditee_type === 'institution') return;
+
+        $query->where(function ($scope) use ($assignment) {
+            $scope->where('scope_type', 'institution');
+
+            if ($assignment->auditee_type === 'faculty' && $assignment->faculty_id) {
+                $programIds = StudyProgram::where('faculty_id', $assignment->faculty_id)->pluck('id')->all();
+                $scope->orWhere(fn ($q) => $q->where('scope_type', 'faculty')->where('scope_id', $assignment->faculty_id));
+                if ($programIds) {
+                    $scope->orWhere(fn ($q) => $q->where('scope_type', 'study_program')->whereIn('scope_id', $programIds));
+                }
+            } elseif ($assignment->auditee_type === 'study_program' && $assignment->study_program_id) {
+                $facultyId = StudyProgram::whereKey($assignment->study_program_id)->value('faculty_id');
+                if ($facultyId) {
+                    $scope->orWhere(fn ($q) => $q->where('scope_type', 'faculty')->where('scope_id', $facultyId));
+                }
+                $scope->orWhere(fn ($q) => $q->where('scope_type', 'study_program')->where('scope_id', $assignment->study_program_id));
+            } elseif ($assignment->auditee_type === 'unit' && $assignment->unit_id) {
+                $scope->orWhere(fn ($q) => $q->where('scope_type', 'unit')->where('scope_id', $assignment->unit_id));
+            }
+        });
+    }
+
+    private function selfEvaluationScopeMatchesAssignment(SelfEvaluation $evaluation, AmiAssignment $assignment): bool
+    {
+        if ((int) $evaluation->institution_id !== (int) $assignment->cycle->institution_id) return false;
+        if ($assignment->auditee_type === 'institution' || $evaluation->scope_type === 'institution') return true;
+
+        if ($assignment->auditee_type === 'faculty' && $assignment->faculty_id) {
+            if ($evaluation->scope_type === 'faculty') return (int) $evaluation->scope_id === (int) $assignment->faculty_id;
+            return $evaluation->scope_type === 'study_program'
+                && StudyProgram::whereKey($evaluation->scope_id)->where('faculty_id', $assignment->faculty_id)->exists();
+        }
+
+        if ($assignment->auditee_type === 'study_program' && $assignment->study_program_id) {
+            if ($evaluation->scope_type === 'study_program') return (int) $evaluation->scope_id === (int) $assignment->study_program_id;
+            $facultyId = StudyProgram::whereKey($assignment->study_program_id)->value('faculty_id');
+            return $evaluation->scope_type === 'faculty' && (int) $evaluation->scope_id === (int) $facultyId;
+        }
+
+        return $assignment->auditee_type === 'unit'
+            && $evaluation->scope_type === 'unit'
+            && (int) $evaluation->scope_id === (int) $assignment->unit_id;
+    }
+
     private function assertCycleView(User $user, AmiCycle $cycle): void
     {
         if ($this->canViewAllAmi($user)) return;
@@ -395,10 +442,12 @@ class AmiController extends Controller
         ]);
         $indicatorIds = $amiAssignment->checklistItems->pluck('standard_indicator_id')->filter()->unique();
         $evaluations = SelfEvaluationResult::whereIn('standard_indicator_id', $indicatorIds)
-            ->whereHas('selfEvaluation', fn ($q) => $q
-                ->where('institution_id', $amiAssignment->cycle->institution_id)
-                ->where('status', 'verified'))
-            ->with(['selfEvaluation:id,title,period_start,period_end', 'evidences:id,self_evaluation_result_id,original_name'])
+            ->whereHas('selfEvaluation', function ($q) use ($amiAssignment) {
+                $q->where('institution_id', $amiAssignment->cycle->institution_id)
+                    ->where('status', 'verified');
+                $this->applySelfEvaluationScopeFilter($q, $amiAssignment);
+            })
+            ->with(['selfEvaluation:id,institution_id,scope_type,scope_id,title,period_start,period_end', 'evidences:id,self_evaluation_result_id,original_name'])
             ->latest()
             ->get()
             ->groupBy('standard_indicator_id');
@@ -552,15 +601,19 @@ class AmiController extends Controller
     public function downloadSelfEvaluationEvidenceForAudit(Request $request, SelfEvaluationEvidence $evidence)
     {
         $evidence->load('result.selfEvaluation');
+        $evaluation = $evidence->result?->selfEvaluation;
         $indicatorId = $evidence->result?->standard_indicator_id;
+        if (!$evidence->result || !$evaluation || $evaluation->status !== 'verified') abort(404);
+
         $visibleIds = $this->visibleAssignmentIds($request->user());
-        $hasAccess = $indicatorId && AmiChecklistItem::where('standard_indicator_id', $indicatorId)
-            ->when($visibleIds !== null, fn ($q) => $q->whereIn('ami_assignment_id', $visibleIds))
-            ->exists();
+        $assignments = AmiAssignment::with('cycle')
+            ->when($visibleIds !== null, fn ($q) => $q->whereIn('id', $visibleIds))
+            ->get();
+        $hasAccess = $indicatorId && $assignments->contains(function ($assignment) use ($indicatorId, $evaluation) {
+            return $assignment->checklistItems()->where('standard_indicator_id', $indicatorId)->exists()
+                && $this->selfEvaluationScopeMatchesAssignment($evaluation, $assignment);
+        });
         if (!$hasAccess) abort(403, 'Bukti evaluasi diri ini tidak termasuk ruang lingkup audit Anda.');
-        if (!$evidence->result || !$evidence->result->selfEvaluation || $evidence->result->selfEvaluation->status !== 'verified') {
-            abort(404);
-        }
         if (!Storage::disk('local')->exists($evidence->file_path)) abort(404);
         return Storage::disk('local')->download($evidence->file_path, $this->safeEvidenceFilename($evidence->original_name));
     }
