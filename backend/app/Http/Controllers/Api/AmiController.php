@@ -130,7 +130,7 @@ class AmiController extends Controller
         $cycles = AmiCycle::query()
             ->when($visibleIds !== null, fn ($q) => $q->whereHas('assignments', fn ($a) => $a->whereIn('id', $visibleIds)))
             ->with(['institution:id,name', 'creator:id,name'])
-            ->withCount('assignments')
+            ->withCount(['assignments' => fn ($q) => $visibleIds === null ? $q : $q->whereIn('id', $visibleIds)])
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->latest()
             ->paginate(min((int) $request->input('per_page', 20), 100));
@@ -237,10 +237,12 @@ class AmiController extends Controller
         ])->loadCount('assignments');
 
         if (!$this->isReviewer($request->user())) {
-            $amiCycle->setRelation('assignments', $amiCycle->assignments->filter(fn ($assignment) =>
+            $visibleAssignments = $amiCycle->assignments->filter(fn ($assignment) =>
                 ($request->user()->hasRole('Auditor') && $this->isAuditorOn($request->user(), $assignment))
                 || ($request->user()->hasRole('Auditee') && $this->isAuditeeFor($request->user(), $assignment))
-            )->values());
+            )->values();
+            $amiCycle->setRelation('assignments', $visibleAssignments);
+            $amiCycle->setAttribute('assignments_count', $visibleAssignments->count());
         }
 
         return response()->json(['data' => $amiCycle]);
