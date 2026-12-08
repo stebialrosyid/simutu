@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AmiFinding;
 use App\Models\QualityImprovementProgram;
 use App\Models\QualityImprovementEvidence;
+use App\Services\GoogleDriveStorage;
 use App\Models\RtmAction;
 use App\Models\SelfEvaluation;
 use App\Models\StandardIndicator;
@@ -239,11 +240,11 @@ class QualityImprovementController extends Controller
 
     private function safeEvidenceFilename(?string $filename): string
     {
-        $filename = str_replace('\\\\', '/', (string) $filename);
+        $filename = str_replace(chr(92), '/', (string) $filename);
         $filename = basename($filename);
-        $filename = preg_replace('/[\\\\x00-\\\\x1F\\\\x7F]/', '', $filename) ?? '';
+        $filename = preg_replace('/[\x00-\x1F\x7F]/', '', $filename) ?? '';
         $filename = preg_replace('/[<>:"|?*]/', '_', $filename) ?? '';
-        $filename = trim($filename, " .\\\\t\\\\n\\\\r\\\\0\\\\x0B");
+        $filename = trim($filename, " .\t\n\r\0\x0B");
         $filename = mb_substr($filename, 0, 180);
         return $filename !== '' ? $filename : 'bukti-dokumen';
     }
