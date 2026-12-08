@@ -7,7 +7,8 @@ import { ArrowLeft, ClipboardCheck, Plus, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 
 type Cycle = { id:number; code:string; title:string; academic_year:string|null; period_start:string; period_end:string; status:string; assignments_count:number; institution?:{name:string}; creator?:{name:string} };
-type Page<T> = { data:T[]; total:number };\ntype Me={user:{roles:Array<{permissions:Array<{name:string}>}>}};
+type Page<T> = { data:T[]; total:number };
+type Me={user:{roles:Array<{permissions:Array<{name:string}>}>}};
 const labels:Record<string,string> = {draft:"Draft",planned:"Terencana",in_progress:"Berlangsung",completed:"Selesai",closed:"Ditutup"};
 const date = (v:string) => new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"long",year:"numeric"}).format(new Date(v));
 
@@ -15,7 +16,8 @@ export default function AmiPage() {
   const router=useRouter();
   const [cycles,setCycles]=useState<Cycle[]>([]);
   const [institutions,setInstitutions]=useState<{id:number;name:string}[]>([]);
-  const [show,setShow]=useState(false);\n  const [canManage,setCanManage]=useState(false);
+  const [show,setShow]=useState(false);
+  const [canManage,setCanManage]=useState(false);
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
