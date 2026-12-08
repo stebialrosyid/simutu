@@ -531,7 +531,7 @@ class StandardController extends Controller
         $isXlsx = str_contains(strtolower((string) $uploaded->getMimeType()), 'spreadsheetml.sheet');
         $rawRows = [];
 
-        if ($extension === 'xlsx') {
+        if ($isXlsx) {
             try {
                 $spreadsheet = IOFactory::load($uploaded->getRealPath());
                 $worksheet = $spreadsheet->getActiveSheet();
