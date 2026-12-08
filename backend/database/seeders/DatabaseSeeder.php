@@ -44,7 +44,7 @@ class DatabaseSeeder extends Seeder
         $roleDefinitions = [
             'Super Admin' => [
                 'description' => 'Administrator dengan kendali penuh seluruh sistem.',
-                'permissions' => $allPermissions->all(),
+                'permissions' => '*',
             ],
             'Admin SPMI' => [
                 'description' => 'Mengelola kegiatan penjaminan mutu dan administrasi AMI.',
@@ -66,9 +66,9 @@ class DatabaseSeeder extends Seeder
 
         foreach ($roleDefinitions as $name => $definition) {
             $role = Role::firstOrCreate(['name' => $name], ['description' => $definition['description']]);
-            $permissionIds = is_array($definition['permissions'])
-                ? Permission::whereIn('name', $definition['permissions'])->pluck('id')->all()
-                : $definition['permissions'];
+            $permissionIds = $definition['permissions'] === '*'
+                ? $allPermissions->all()
+                : Permission::whereIn('name', $definition['permissions'])->pluck('id')->all();
             $role->permissions()->sync($permissionIds);
         }
 
