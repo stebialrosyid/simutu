@@ -34,11 +34,11 @@ class AmiAssignmentScopeSecurityTest extends TestCase
     private function userWithRole(string $roleName, array $permissions): User
     {
         $user = User::factory()->create(['is_active' => true]);
-        $role = Role::create(['name' => $roleName]);
+        $role = Role::firstOrCreate(['name' => $roleName]);
 
         foreach ($permissions as $permissionName) {
             $permission = Permission::firstOrCreate(['name' => $permissionName]);
-            $role->permissions()->attach($permission);
+            $role->permissions()->syncWithoutDetaching([$permission->id]);
         }
 
         $user->roles()->attach($role);
