@@ -555,8 +555,9 @@ class QualityImprovementController extends Controller
         ]);
     }
 
-    public function destroyEvidence(QualityImprovementProgram $program, QualityImprovementEvidence $evidence)
+    public function destroyEvidence(Request $request, QualityImprovementProgram $program, QualityImprovementEvidence $evidence)
     {
+        $this->assertProgramReadAccess($request, $program);
         abort_unless($evidence->program_id === $program->id, 404);
         abort_unless(in_array($program->status, ['proposed', 'approved', 'in_progress', 'completed'], true), 422, 'Bukti tidak dapat dihapus setelah program dievaluasi atau dibatalkan.');
 
