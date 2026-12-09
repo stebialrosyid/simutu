@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $institution = Institution::firstOrCreate(
+        Institution::firstOrCreate(
             ['institution_code' => 'INST-001'],
             ['name' => env('SIMUTU_INSTITUTION_NAME', 'Institut Contoh'), 'address' => env('SIMUTU_INSTITUTION_ADDRESS', 'Alamat Institut')]
         );
@@ -33,7 +33,10 @@ class DatabaseSeeder extends Seeder
             'audit.review' => 'Meninjau hasil audit dan memverifikasi tindak lanjut',
             'rtm.view' => 'Melihat Rapat Tinjauan Manajemen',
             'rtm.manage' => 'Mengelola rapat dan keputusan RTM',
-            'rtm.review' => 'Mengesahkan rapat dan memverifikasi tindak lanjut RTM',\n            'quality-improvement.view' => 'Melihat program peningkatan mutu',\n            'quality-improvement.manage' => 'Mengelola program dan pelaksanaan peningkatan mutu',\n            'quality-improvement.review' => 'Mengevaluasi efektivitas peningkatan mutu',
+            'rtm.review' => 'Mengesahkan rapat dan memverifikasi tindak lanjut RTM',
+            'quality-improvement.view' => 'Melihat program peningkatan mutu',
+            'quality-improvement.manage' => 'Mengelola program dan pelaksanaan peningkatan mutu',
+            'quality-improvement.review' => 'Mengevaluasi efektivitas peningkatan mutu',
             'users.view' => 'Melihat akun dan peran pengguna',
             'users.manage' => 'Mengelola akun dan peran pengguna',
             'reports.view' => 'Melihat laporan',
