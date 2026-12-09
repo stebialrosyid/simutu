@@ -18,7 +18,7 @@ class AppearanceController extends Controller
     public function update(Request $request)
     {
         $data = $request->validate([
-            'theme' => ['required', 'string', Rule::in(['forest', 'apex', 'veltrix-dark'])],
+            'theme' => ['required', 'string', Rule::in(['forest', 'apex', 'veltrix-dark', 'satria-signature'])],
         ]);
 
         DB::table('app_settings')->updateOrInsert(
