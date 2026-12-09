@@ -4,8 +4,8 @@ import AppShell from "@/components/app-shell";
 import AppearanceProvider from "@/components/appearance-provider";
 
 export const metadata: Metadata = {
-  title: "SIMUTU STEBIA",
-  description: "Sistem Informasi Penjaminan Mutu Internal STEBIA",
+  title: "SATRIA | STEBIA",
+  description: "Sistem Akuntabilitas dan Tata Kelola Mutu Perguruan Tinggi — Sekolah Tinggi Ekonomi Bisnis Islam Al Rosyid.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

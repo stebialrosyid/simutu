@@ -877,6 +877,7 @@ html[data-simutu-theme="apex"] .simutu-loading-mark { background:#2d7882; }
 .simutu-login-brand-copy { position:relative;z-index:1;margin:70px 0 60px;max-width:460px; }
 .simutu-login-overline { color:#86b28d;font-size:10px;font-weight:850;letter-spacing:.19em; }
 .simutu-login-brand-copy h1 { margin:17px 0 15px;color:#fff;font-size:clamp(34px,4vw,49px);font-weight:780;line-height:1.13;letter-spacing:-.045em; }
+.simutu-login-brand-copy h2 { margin:-5px 0 15px;color:#dce9dc;font-size:14px;font-weight:700;line-height:1.6;letter-spacing:.01em; }
 .simutu-login-brand-copy p { max-width:410px;color:#d0dfd0;font-size:13px;line-height:1.9; }
 .simutu-login-points { display:grid;gap:14px;margin-top:29px; }
 .simutu-login-points div { display:flex;align-items:center;gap:10px;color:#e2ece0;font-size:12px;font-weight:600; }

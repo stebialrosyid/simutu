@@ -50,7 +50,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   if (isLogin || isDashboard) return <>{children}</>;
   if (loadingProfile || !profile) {
-    return <div className="simutu-shell-loading"><div className="simutu-loading-mark"><ShieldCheck size={25}/></div><div className="mt-4 text-sm font-semibold text-slate-700">Menyiapkan ruang kerja SIMUTU</div><div className="mt-1 text-xs text-slate-400">Memverifikasi akun dan hak akses...</div></div>;
+    return <div className="simutu-shell-loading"><div className="simutu-loading-mark"><ShieldCheck size={25}/></div><div className="mt-4 text-sm font-semibold text-slate-700">Menyiapkan ruang kerja SATRIA</div><div className="mt-1 text-xs text-slate-400">Memverifikasi akun dan hak akses...</div></div>;
   }
 
   const permissions = profile.roles.flatMap(role => role.permissions.map(permission => permission.name));
@@ -72,7 +72,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <aside className={"simutu-sidebar " + (menuOpen ? "simutu-sidebar-open" : "")}>
         <Link href="/" className="simutu-brand" onClick={() => setMenuOpen(false)}>
           <div className="simutu-brand-mark"><ShieldCheck size={23}/></div>
-          <div><div className="simutu-brand-name">SIMUTU</div><div className="simutu-brand-sub">STEBIA · Sistem Penjaminan Mutu</div></div>
+          <div><div className="simutu-brand-name">SATRIA</div><div className="simutu-brand-sub">STEBIA · Tata Kelola Mutu</div></div>
         </Link>
         <div className="simutu-nav-label">Menu Utama</div>
         <nav className="simutu-nav">
@@ -85,14 +85,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <div className="simutu-sidebar-foot">
           <div className="simutu-sidebar-profile"><div className="simutu-avatar">{initials}</div><div className="min-w-0"><div className="simutu-user-name truncate">{profile.name}</div><div className="simutu-user-role truncate">{roleName}</div></div></div>
           <button onClick={logout} className="simutu-logout"><LogOut size={17}/> Keluar dari sistem</button>
-          <div className="text-[10px] text-slate-500 mt-2">SIMUTU STEBIA · v0.1</div>
+          <div className="text-[10px] text-slate-500 mt-2">SATRIA STEBIA · v0.1</div>
         </div>
       </aside>
       <main className="simutu-main">
         <header className="simutu-topbar">
           <div className="flex items-center gap-3">
             <button className="simutu-mobile-toggle" aria-label={menuOpen ? "Tutup navigasi" : "Buka navigasi"} onClick={() => setMenuOpen(value => !value)}>{menuOpen ? <X size={21}/> : <Menu size={21}/>}</button>
-            <div><div className="simutu-topbar-title">{pageTitle}</div><div className="simutu-topbar-sub">STEBIA · Penjaminan Mutu Internal</div></div>
+            <div><div className="simutu-topbar-title">{pageTitle}</div><div className="simutu-topbar-sub">SATRIA · Sistem Akuntabilitas dan Tata Kelola Mutu</div></div>
           </div>
           <div className="simutu-user-chip"><div className="simutu-avatar">{initials}</div><div className="hidden sm:block"><div className="simutu-user-name">{profile.name}</div><div className="simutu-user-role">{roleName}</div></div></div>
         </header>

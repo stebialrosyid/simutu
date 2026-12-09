@@ -53,10 +53,11 @@ export default function LoginPage() {
 
           <div className="simutu-login-brand-copy">
             <div className="simutu-login-overline">QUALITY ASSURANCE SYSTEM</div>
-            <h1>Menjaga mutu,<br />menguatkan institusi.</h1>
+            <h1>SATRIA</h1>
+            <h2>Sistem Akuntabilitas dan Tata Kelola Mutu Perguruan Tinggi</h2>
             <p>
-              Satu ruang kerja terpadu untuk mengelola standar, evaluasi diri,
-              audit mutu internal, dan peningkatan mutu berkelanjutan STEBIA.
+              Ruang kerja terpadu untuk mengelola standar, evaluasi diri,
+              audit mutu internal, rapat tinjauan manajemen, dan peningkatan mutu berkelanjutan STEBIA.
             </p>
             <div className="simutu-login-points">
               <div><CheckCircle2 size={17} /> Standar mutu terintegrasi</div>
@@ -65,8 +66,8 @@ export default function LoginPage() {
             </div>
           </div>
           <div className="simutu-login-brand-footer">
-            <span>SIMUTU STEBIA</span>
-            <span>Sistem Penjaminan Mutu Internal</span>
+            <span>SATRIA STEBIA</span>
+            <span>Sistem Akuntabilitas dan Tata Kelola Mutu Perguruan Tinggi</span>
           </div>
         </section>
 
@@ -74,7 +75,7 @@ export default function LoginPage() {
           <div className="simutu-login-form-inner">
             <div className="simutu-login-mobile-brand">
               <img src="https://raw.githubusercontent.com/stebialrosyid/simutu/main/logo%20stebia.png" alt="Logo STEBIA" />
-              <div><strong>SIMUTU STEBIA</strong><span>Sistem Penjaminan Mutu Internal</span></div>
+              <div><strong>SATRIA STEBIA</strong><span>Sistem Akuntabilitas dan Tata Kelola Mutu Perguruan Tinggi</span></div>
             </div>
             <div className="simutu-login-form-heading">
               <div className="simutu-login-form-icon"><Fingerprint size={22} /></div>
@@ -115,7 +116,7 @@ export default function LoginPage() {
               </div>
               {error && <div className="simutu-login-error" role="alert">{error}</div>}
               <button disabled={busy} className="simutu-login-button">
-                {busy ? "Memverifikasi akses..." : <>Masuk ke SIMUTU <ArrowRight size={17} /></>}
+                {busy ? "Memverifikasi akses..." : <>Masuk ke SATRIA <ArrowRight size={17} /></>}
               </button>
             </form>
 
@@ -125,7 +126,7 @@ export default function LoginPage() {
             </div>
             <div className="simutu-login-copyright">
               <span>STEBIA · BOJONEGORO · JAWA TIMUR</span>
-              <span>© {new Date().getFullYear()} SIMUTU</span>
+              <span>© {new Date().getFullYear()} SATRIA</span>
             </div>
           </div>
         </section>

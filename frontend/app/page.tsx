@@ -81,14 +81,14 @@ export default function Home() {
       ? [{ label: "Pengguna", value: data.summary.pengguna, icon: Users, note: "Akun pengguna aktif" }] : []),
   ];
 
-  const initials = (currentUser?.name || "SIMUTU").split(" ").slice(0, 2).map(part => part[0]).join("").toUpperCase();
+  const initials = (currentUser?.name || "SATRIA").split(" ").slice(0, 2).map(part => part[0]).join("").toUpperCase();
 
   return (
     <div className="simutu-app">
       <aside className={`simutu-sidebar ${mobileMenu ? "simutu-sidebar-open" : ""}`}>
         <div className="simutu-brand">
           <div className="simutu-brand-mark"><ShieldCheck size={23} /></div>
-          <div><div className="simutu-brand-name">SIMUTU</div><div className="simutu-brand-sub">STEBIA · Sistem Penjaminan Mutu</div></div>
+          <div><div className="simutu-brand-name">SATRIA</div><div className="simutu-brand-sub">STEBIA · Tata Kelola Mutu</div></div>
         </div>
         <div className="simutu-nav-label">Menu Utama</div>
         <nav className="simutu-nav">
@@ -103,7 +103,7 @@ export default function Home() {
         </nav>
         <div className="simutu-sidebar-foot">
           <button onClick={logout} className="simutu-logout"><LogOut size={17} /> Keluar dari sistem</button>
-          <div className="text-[10px] text-slate-500 mt-2">SIMUTU STEBIA · v0.1</div>
+          <div className="text-[10px] text-slate-500 mt-2">SATRIA STEBIA · v0.1</div>
         </div>
       </aside>
 
@@ -113,7 +113,7 @@ export default function Home() {
             <button className="simutu-mobile-toggle" aria-label={mobileMenu ? "Tutup menu" : "Buka menu"} onClick={() => setMobileMenu(!mobileMenu)}>
               {mobileMenu ? <X size={21} /> : <Menu size={21} />}
             </button>
-            <div><div className="simutu-topbar-title">Dashboard</div><div className="simutu-topbar-sub">Sistem Informasi Penjaminan Mutu Internal</div></div>
+            <div><div className="simutu-topbar-title">Dashboard</div><div className="simutu-topbar-sub">Sistem Akuntabilitas dan Tata Kelola Mutu Perguruan Tinggi</div></div>
           </div>
           <div className="simutu-user-chip">
             <div className="simutu-avatar">{initials}</div>
@@ -124,9 +124,9 @@ export default function Home() {
         <div className="simutu-content">
           <div className="simutu-hero">
             <div className="simutu-hero-copy">
-              <div className="simutu-hero-kicker">PENJAMINAN MUTU INTERNAL · STEBIA</div>
+              <div className="simutu-hero-kicker">SATRIA · PENJAMINAN MUTU INTERNAL STEBIA</div>
               <h1>{data?.institution?.name || "SEKOLAH TINGGI EKONOMI DAN BISNIS ISLAM AL ROSYID BOJONEGORO JAWA TIMUR"}</h1>
-              <p><strong>Satu Sistem untuk Mutu yang Lebih Terukur.</strong> Pengelolaan standar, evaluasi, audit, dan peningkatan mutu institusi dalam satu sistem.</p>
+              <p><strong>Satu Sistem untuk Mutu yang Lebih Terukur.</strong> SATRIA mengintegrasikan pengelolaan standar, evaluasi, audit, dan peningkatan mutu institusi dalam satu sistem.</p>
             </div>
             <div className="simutu-hero-icon"><Activity size={43} strokeWidth={1.5} /></div>
           </div>
@@ -174,7 +174,7 @@ export default function Home() {
               </div>
             </div>
           </section>
-          <div className="simutu-footer">SIMUTU STEBIA · Sistem Informasi Penjaminan Mutu Internal · Bahasa Indonesia</div>
+          <div className="simutu-footer">SATRIA STEBIA · Sistem Akuntabilitas dan Tata Kelola Mutu Perguruan Tinggi</div>
         </div>
       </main>
     </div>
