@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class QualityImprovementProgram extends Model
 {
     protected $fillable = [
-        'institution_id', 'code', 'title', 'problem_statement', 'improvement_plan',
+        'institution_id', 'scope_type', 'scope_id', 'code', 'title', 'problem_statement', 'improvement_plan',
         'source_type', 'source_id', 'source_label', 'standard_id', 'standard_indicator_id',
         'baseline', 'target', 'success_indicator', 'responsible_user_id', 'start_date',
         'due_date', 'status', 'progress_notes', 'result_description',
