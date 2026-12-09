@@ -387,6 +387,7 @@ class QualityImprovementController extends Controller
 
     public function addProgress(Request $request, QualityImprovementProgram $program)
     {
+        $this->assertProgramReadAccess($request, $program);
         abort_unless($program->status === 'in_progress', 422, 'Catatan progres hanya dapat ditambahkan saat program dalam pelaksanaan.');
         $data = $request->validate([
             'progress_date' => ['required', 'date'],
@@ -403,7 +404,7 @@ class QualityImprovementController extends Controller
 
     public function store(Request $request)
     {
-        $data = $this->validatedData($request);
+        $data = $this->validateProgramScope($this->validatedData($request));
         $this->validateSource($data);
         $this->validateIndicator($data);
 
@@ -417,8 +418,13 @@ class QualityImprovementController extends Controller
 
     public function update(Request $request, QualityImprovementProgram $program)
     {
+        $this->assertProgramReadAccess($request, $program);
         abort_unless(in_array($program->status, ['proposed', 'approved', 'in_progress'], true), 422, 'Program yang sudah selesai dievaluasi atau dibatalkan tidak dapat diubah.');
-        $data = $this->validatedData($request, true, $program->id);
+        $data = $this->validateProgramScope($this->validatedData($request, true, $program->id) + [
+            'institution_id' => $program->institution_id,
+            'scope_type' => $program->scope_type ?: 'institution',
+            'scope_id' => $program->scope_id,
+        ]);
         $this->validateSource($data);
         $this->validateIndicator($data);
         $program->update($data);
@@ -428,6 +434,7 @@ class QualityImprovementController extends Controller
 
     public function changeStatus(Request $request, QualityImprovementProgram $program)
     {
+        $this->assertProgramReadAccess($request, $program);
         $data = $request->validate([
             'status' => ['required', Rule::in(['approved', 'in_progress', 'completed', 'cancelled'])],
             'progress_notes' => ['nullable', 'string'],
@@ -460,6 +467,8 @@ class QualityImprovementController extends Controller
 
     public function evaluate(Request $request, QualityImprovementProgram $program)
     {
+        $this->assertProgramReadAccess($request, $program);
+        abort_if((int) $program->created_by === (int) $request->user()->id, 403, 'Reviewer tidak boleh mengevaluasi program yang dibuat sendiri.');
         abort_unless($program->status === 'completed', 422, 'Program harus berstatus selesai sebelum dievaluasi.');
         $data = $request->validate([
             'effectiveness_evaluation' => ['required', 'string'],
@@ -477,6 +486,7 @@ class QualityImprovementController extends Controller
 
     public function uploadEvidence(Request $request, QualityImprovementProgram $program)
     {
+        $this->assertProgramReadAccess($request, $program);
         abort_unless(in_array($program->status, ['proposed', 'approved', 'in_progress', 'completed'], true), 422, 'Bukti hanya dapat ditambahkan sebelum program dievaluasi atau dibatalkan.');
 
         $data = $request->validate([
@@ -517,6 +527,7 @@ class QualityImprovementController extends Controller
 
     public function downloadEvidence(Request $request, QualityImprovementProgram $program, QualityImprovementEvidence $evidence)
     {
+        $this->assertProgramReadAccess($request, $program);
         abort_unless($evidence->program_id === $program->id, 404);
         $filename = $this->safeEvidenceFilename($evidence->original_name);
         $disk = $evidence->storage_disk ?: 'local';
