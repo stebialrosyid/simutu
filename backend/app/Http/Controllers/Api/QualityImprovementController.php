@@ -4,6 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AmiFinding;
+use App\Models\Faculty;
+use App\Models\StudyProgram;
+use App\Models\Unit;
+use App\Models\User;
 use App\Models\QualityImprovementProgram;
 use App\Models\QualityImprovementEvidence;
 use App\Services\GoogleDriveStorage;
@@ -22,6 +26,79 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 
 class QualityImprovementController extends Controller
 {
+    private function isGlobalReader(User $user): bool
+    {
+        return $user->hasRole('Super Admin') || $user->hasRole('Admin SPMI')
+            || $user->hasRole('Reviewer') || $user->hasRole('Auditor');
+    }
+
+    private function userHasProgramScope(User $user, string $type, ?int $id, int $institutionId): bool
+    {
+        if ($this->isGlobalReader($user)) return true;
+        if (!$user->hasRole('Auditee')) return false;
+        $scopes = DB::table('user_ami_scopes')->where('user_id', $user->id)->get();
+        foreach ($scopes as $scope) {
+            if ($scope->auditee_type === 'institution' && (int) $scope->auditee_id === $institutionId) return true;
+            if ($type === 'institution') continue;
+            if ($scope->auditee_type === $type && (int) $scope->auditee_id === (int) $id) return true;
+            if ($scope->auditee_type === 'faculty' && $type === 'study_program'
+                && StudyProgram::whereKey($id)->where('faculty_id', $scope->auditee_id)->exists()) return true;
+        }
+        return false;
+    }
+
+    private function assertProgramReadAccess(Request $request, QualityImprovementProgram $program): void
+    {
+        abort_unless($this->userHasProgramScope(
+            $request->user(), $program->scope_type ?: 'institution',
+            $program->scope_id ? (int) $program->scope_id : null, (int) $program->institution_id
+        ), 403, 'Program peningkatan mutu ini berada di luar ruang lingkup akun Anda.');
+    }
+
+    private function scopedProgramsQuery(User $user)
+    {
+        $query = QualityImprovementProgram::query();
+        if ($this->isGlobalReader($user)) return $query;
+        $scopes = DB::table('user_ami_scopes')->where('user_id', $user->id)->get();
+        if (!$user->hasRole('Auditee') || $scopes->isEmpty()) return $query->whereRaw('1 = 0');
+        return $query->where(function ($outer) use ($scopes) {
+            foreach ($scopes as $scope) {
+                if ($scope->auditee_type === 'institution') {
+                    $outer->orWhere('institution_id', $scope->auditee_id);
+                } elseif ($scope->auditee_type === 'faculty') {
+                    $programIds = StudyProgram::where('faculty_id', $scope->auditee_id)->pluck('id')->all();
+                    $outer->orWhere(fn ($q) => $q->where('scope_type', 'faculty')->where('scope_id', $scope->auditee_id));
+                    if ($programIds) $outer->orWhere(fn ($q) => $q->where('scope_type', 'study_program')->whereIn('scope_id', $programIds));
+                } else {
+                    $outer->orWhere(fn ($q) => $q->where('scope_type', $scope->auditee_type)->where('scope_id', $scope->auditee_id));
+                }
+            }
+        });
+    }
+
+    private function validateProgramScope(array $data): array
+    {
+        $type = $data['scope_type'] ?? 'institution';
+        $id = $data['scope_id'] ?? null;
+        $institutionId = (int) $data['institution_id'];
+        if ($type === 'institution') {
+            $data['scope_type'] = 'institution';
+            $data['scope_id'] = null;
+            return $data;
+        }
+        abort_if(!$id, 422, 'Pilih ruang lingkup program terlebih dahulu.');
+        $valid = match ($type) {
+            'faculty' => Faculty::where('institution_id', $institutionId)->whereKey($id)->exists(),
+            'study_program' => StudyProgram::whereHas('faculty', fn ($q) => $q->where('institution_id', $institutionId))->whereKey($id)->exists(),
+            'unit' => Unit::where('institution_id', $institutionId)->whereKey($id)->exists(),
+            default => false,
+        };
+        abort_unless($valid, 422, 'Ruang lingkup program bukan bagian dari institusi yang dipilih.');
+        $data['scope_type'] = $type;
+        $data['scope_id'] = (int) $id;
+        return $data;
+    }
+
     public function options(Request $request)
     {
         $user = $request->user();
@@ -109,7 +186,7 @@ class QualityImprovementController extends Controller
             return (int) substr((string) $date, 0, 4);
         })->filter()->unique()->sortDesc()->values();
 
-        $programs = QualityImprovementProgram::query()
+        $programs = $this->scopedProgramsQuery($request->user())
             ->with(['institution:id,name', 'responsible:id,name', 'progressUpdates'])
             ->withCount('evidences')
             ->when($request->filled('institution_id'), fn ($query) => $query->where('institution_id', $request->integer('institution_id')))
@@ -497,7 +574,9 @@ class QualityImprovementController extends Controller
     {
         $required = $partial ? 'sometimes' : 'required';
         return $request->validate([
-            'institution_id' => [$required, 'integer', 'exists:institutions,id'],\n            'scope_type' => ['sometimes', Rule::in(['institution', 'faculty', 'study_program', 'unit'])],\n            'scope_id' => ['nullable', 'integer', 'min:1'],
+            'institution_id' => [$required, 'integer', 'exists:institutions,id'],
+            'scope_type' => ['sometimes', Rule::in(['institution', 'faculty', 'study_program', 'unit'])],
+            'scope_id' => ['nullable', 'integer', 'min:1'],
             'code' => [$required, 'string', 'max:50', Rule::unique('quality_improvement_programs')->where('institution_id', $request->input('institution_id'))->ignore($ignoreId)],
             'title' => [$required, 'string', 'max:200'],
             'problem_statement' => [$required, 'string'],
