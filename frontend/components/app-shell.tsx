@@ -71,15 +71,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <div className="simutu-app">
       <aside className={"simutu-sidebar " + (menuOpen ? "simutu-sidebar-open" : "")}>
         <Link href="/" className="simutu-brand" onClick={() => setMenuOpen(false)}>
-          <div className="simutu-brand-mark"><ShieldCheck size={23}/></div>
+          <div className="simutu-brand-mark"><ShieldCheck size={22} strokeWidth={1.8}/></div>
           <div><div className="simutu-brand-name">SATRIA</div><div className="simutu-brand-sub">STEBIA · Tata Kelola Mutu</div></div>
         </Link>
-        <div className="simutu-nav-label">Menu Utama</div>
+        <div className="simutu-nav-label">NAVIGASI UTAMA</div>
         <nav className="simutu-nav">
           {visibleNavigation.map(item => {
             const Icon = item.icon;
             const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(item.href + "/");
-            return <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className={active ? "simutu-nav-active" : ""}><Icon size={17}/>{item.label}</Link>;
+            return <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined} className={active ? "simutu-nav-active" : ""}><Icon size={17}/>{item.label}</Link>;
           })}
         </nav>
         <div className="simutu-sidebar-foot">
@@ -94,6 +94,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <button className="simutu-mobile-toggle" aria-label={menuOpen ? "Tutup navigasi" : "Buka navigasi"} onClick={() => setMenuOpen(value => !value)}>{menuOpen ? <X size={21}/> : <Menu size={21}/>}</button>
             <div><div className="simutu-topbar-title">{pageTitle}</div><div className="simutu-topbar-sub">SATRIA · Sistem Akuntabilitas dan Tata Kelola Mutu</div></div>
           </div>
+          <div className="simutu-topbar-context hidden md:flex"><ShieldCheck size={14}/> SATRIA WORKSPACE</div>
           <div className="simutu-user-chip"><div className="simutu-avatar">{initials}</div><div className="hidden sm:block"><div className="simutu-user-name">{profile.name}</div><div className="simutu-user-role">{roleName}</div></div></div>
         </header>
         <div className="simutu-module-content">{children}</div>
