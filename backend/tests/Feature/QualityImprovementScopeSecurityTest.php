@@ -144,4 +144,66 @@ class QualityImprovementScopeSecurityTest extends TestCase
             'source_type' => 'institutional_initiative',
         ])->assertUnprocessable();
     }
+
+    public function test_faculty_scope_includes_its_study_programs_but_excludes_other_faculties(): void
+    {
+        $facultyA = Faculty::create(['institution_id' => $this->institution->id, 'code' => 'FA', 'name' => 'Fakultas A']);
+        $facultyB = Faculty::create(['institution_id' => $this->institution->id, 'code' => 'FB', 'name' => 'Fakultas B']);
+        $programA = StudyProgram::create(['faculty_id' => $facultyA->id, 'code' => 'PA', 'name' => 'Program A']);
+        $programB = StudyProgram::create(['faculty_id' => $facultyB->id, 'code' => 'PB', 'name' => 'Program B']);
+        $auditee = $this->userWithPermissions(['quality-improvement.view'], 'Auditee');
+        $this->assignScope($auditee, 'faculty', $facultyA->id);
+
+        $this->program($auditee, 'QI-FACULTY', 'faculty', $facultyA->id);
+        $this->program($auditee, 'QI-PROGRAM-A', 'study_program', $programA->id);
+        $this->program($auditee, 'QI-PROGRAM-B', 'study_program', $programB->id);
+        $this->program($auditee, 'QI-UNIT-OTHER', 'unit', $this->unitA->id);
+
+        $this->actingAs($auditee)->getJson('/api/v1/quality-improvements')
+            ->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['code' => 'QI-FACULTY'])
+            ->assertJsonFragment(['code' => 'QI-PROGRAM-A'])
+            ->assertJsonMissing(['code' => 'QI-PROGRAM-B'])
+            ->assertJsonMissing(['code' => 'QI-UNIT-OTHER']);
+    }
+
+    public function test_study_program_scope_cannot_read_another_program_in_same_institution(): void
+    {
+        $faculty = Faculty::create(['institution_id' => $this->institution->id, 'code' => 'FS', 'name' => 'Fakultas Studi']);
+        $programA = StudyProgram::create(['faculty_id' => $faculty->id, 'code' => 'SA', 'name' => 'Studi A']);
+        $programB = StudyProgram::create(['faculty_id' => $faculty->id, 'code' => 'SB', 'name' => 'Studi B']);
+        $auditee = $this->userWithPermissions(['quality-improvement.view'], 'Auditee');
+        $this->assignScope($auditee, 'study_program', $programA->id);
+        $inside = $this->program($auditee, 'QI-STUDY-A', 'study_program', $programA->id);
+        $outside = $this->program($auditee, 'QI-STUDY-B', 'study_program', $programB->id);
+
+        $this->actingAs($auditee)->getJson('/api/v1/quality-improvements')
+            ->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonFragment(['code' => 'QI-STUDY-A'])
+            ->assertJsonMissing(['code' => 'QI-STUDY-B']);
+        $this->getJson('/api/v1/quality-improvements/' . $outside->id)->assertForbidden();
+        $this->getJson('/api/v1/quality-improvements/' . $inside->id)->assertOk();
+    }
+
+    public function test_auditee_without_manage_permission_cannot_create_or_update_programs(): void
+    {
+        $auditee = $this->userWithPermissions(['quality-improvement.view'], 'Auditee');
+        $this->assignScope($auditee, 'unit', $this->unitA->id);
+        $program = $this->program($auditee, 'QI-NO-MANAGE', 'unit', $this->unitA->id);
+
+        $this->actingAs($auditee)->postJson('/api/v1/quality-improvements', [
+            'institution_id' => $this->institution->id,
+            'scope_type' => 'unit', 'scope_id' => $this->unitA->id,
+            'code' => 'QI-AUDITEE-CREATE', 'title' => 'Tidak boleh membuat',
+            'problem_statement' => 'Masalah uji.', 'improvement_plan' => 'Rencana uji.',
+            'source_type' => 'institutional_initiative',
+        ])->assertForbidden();
+
+        $this->putJson('/api/v1/quality-improvements/' . $program->id, [
+            'code' => 'QI-AUDITEE-UPDATE', 'title' => 'Tidak boleh mengubah',
+            'problem_statement' => 'Masalah uji.', 'improvement_plan' => 'Rencana uji.',
+            'source_type' => 'institutional_initiative',
+        ])->assertForbidden();
+    }
+
 }
