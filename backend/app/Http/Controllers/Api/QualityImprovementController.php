@@ -22,28 +22,65 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 
 class QualityImprovementController extends Controller
 {
-    public function options()
+    public function options(Request $request)
     {
+        $user = $request->user();
+        $institutionIds = null;
+        if (!$this->isGlobalReader($user)) {
+            $scopes = DB::table('user_ami_scopes')->where('user_id', $user->id)->get();
+            $institutionIds = $scopes->where('auditee_type', 'institution')->pluck('auditee_id')->map(fn ($id) => (int) $id)->all();
+            $facultyIds = $scopes->where('auditee_type', 'faculty')->pluck('auditee_id')->all();
+            $unitIds = $scopes->where('auditee_type', 'unit')->pluck('auditee_id')->all();
+            $programIds = $scopes->where('auditee_type', 'study_program')->pluck('auditee_id')->all();
+            if ($facultyIds) {
+                $facultyInstitutionIds = Faculty::whereIn('id', $facultyIds)->pluck('institution_id')->all();
+                $institutionIds = array_merge($institutionIds, $facultyInstitutionIds);
+            }
+            if ($unitIds) {
+                $unitInstitutionIds = Unit::whereIn('id', $unitIds)->pluck('institution_id')->all();
+                $institutionIds = array_merge($institutionIds, $unitInstitutionIds);
+            }
+            if ($programIds) {
+                $programInstitutionIds = StudyProgram::whereIn('id', $programIds)
+                    ->with('faculty:id,institution_id')->get()->pluck('faculty.institution_id')->all();
+                $institutionIds = array_merge($institutionIds, $programInstitutionIds);
+            }
+            $institutionIds = array_values(array_unique($institutionIds));
+        }
+
+        $institutions = DB::table('institutions')->select('id', 'name')->orderBy('name')
+            ->when($institutionIds !== null, fn ($q) => $q->whereIn('id', $institutionIds))->get();
+        $standards = DB::table('standards')->whereIn('status', ['active', 'draft'])
+            ->when($institutionIds !== null, fn ($q) => $q->whereIn('institution_id', $institutionIds))
+            ->select('id', 'code', 'title')->orderBy('code')->get();
+        $findings = AmiFinding::with('assignment.cycle:id,code,institution_id')
+            ->whereIn('status', ['open', 'in_progress', 'submitted', 'rejected'])
+            ->when($institutionIds !== null, fn ($q) => $q->whereHas('assignment.cycle', fn ($c) => $c->whereIn('institution_id', $institutionIds)))
+            ->latest()->get()->map(fn ($item) => [
+                'id' => $item->id, 'type' => 'ami_finding', 'code' => $item->finding_code,
+                'title' => $item->title, 'institution_id' => $item->assignment?->cycle?->institution_id,
+            ]);
+        $rtmActions = RtmAction::with('meeting:id,code,institution_id')
+            ->whereNotIn('status', ['cancelled'])
+            ->when($institutionIds !== null, fn ($q) => $q->whereHas('meeting', fn ($m) => $m->whereIn('institution_id', $institutionIds)))
+            ->latest()->get()->map(fn ($item) => [
+                'id' => $item->id, 'type' => 'rtm_action', 'code' => $item->meeting?->code,
+                'title' => $item->title, 'institution_id' => $item->meeting?->institution_id,
+            ]);
+        $evaluations = SelfEvaluation::query()->select('id', 'title', 'institution_id')
+            ->when($institutionIds !== null, fn ($q) => $q->whereIn('institution_id', $institutionIds))
+            ->latest()->get()->map(fn ($item) => [
+                'id' => $item->id, 'type' => 'self_evaluation', 'code' => 'ED-' . $item->id,
+                'title' => $item->title, 'institution_id' => $item->institution_id,
+            ]);
+
         return response()->json([
-            'institutions' => DB::table('institutions')->select('id', 'name')->orderBy('name')->get(),
+            'institutions' => $institutions,
             'users' => DB::table('users')->where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
-            'standards' => DB::table('standards')->whereIn('status', ['active', 'draft'])->select('id', 'code', 'title')->orderBy('code')->get(),
-            'findings' => AmiFinding::with('assignment.cycle:id,code,institution_id')
-                ->whereIn('status', ['open', 'in_progress', 'submitted', 'rejected'])
-                ->latest()->get()->map(fn ($item) => [
-                    'id' => $item->id, 'type' => 'ami_finding', 'code' => $item->finding_code,
-                    'title' => $item->title, 'institution_id' => $item->assignment?->cycle?->institution_id,
-                ]),
-            'rtm_actions' => RtmAction::with('meeting:id,code,institution_id')
-                ->whereNotIn('status', ['cancelled'])->latest()->get()->map(fn ($item) => [
-                    'id' => $item->id, 'type' => 'rtm_action', 'code' => $item->meeting?->code,
-                    'title' => $item->title, 'institution_id' => $item->meeting?->institution_id,
-                ]),
-            'self_evaluations' => SelfEvaluation::query()->select('id', 'title', 'institution_id')
-                ->latest()->get()->map(fn ($item) => [
-                    'id' => $item->id, 'type' => 'self_evaluation', 'code' => 'ED-' . $item->id,
-                    'title' => $item->title, 'institution_id' => $item->institution_id,
-                ]),
+            'standards' => $standards,
+            'findings' => $findings,
+            'rtm_actions' => $rtmActions,
+            'self_evaluations' => $evaluations,
         ]);
     }
 
