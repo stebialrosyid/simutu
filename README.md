@@ -1,6 +1,6 @@
-# SIMUTU Institut
+# SATRIA — STEBIA
 
-Sistem Informasi Penjaminan Mutu Internal (SPMI) untuk pengelolaan standar, evaluasi diri, Audit Mutu Internal (AMI), temuan, Rapat Tinjauan Manajemen (RTM), dan monitoring PPEPP.
+**SATRIA (Sistem Akuntabilitas dan Tata Kelola Mutu Perguruan Tinggi)** adalah aplikasi penjaminan mutu internal STEBIA untuk pengelolaan standar, evaluasi diri, Audit Mutu Internal (AMI), temuan, Rapat Tinjauan Manajemen (RTM), dan monitoring PPEPP.
 
 > **Status: starter kit / fondasi pengembangan.** Repositori ini belum merupakan sistem SPMI lengkap dan belum boleh langsung dianggap siap produksi. Modul standar, evaluasi diri, alur audit, tindak lanjut temuan, RTM, PPEPP, serta pengujian keamanan dan penerimaan masih perlu dikembangkan.
 
