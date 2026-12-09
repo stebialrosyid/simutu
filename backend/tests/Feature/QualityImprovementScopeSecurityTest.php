@@ -206,4 +206,75 @@ class QualityImprovementScopeSecurityTest extends TestCase
         ])->assertForbidden();
     }
 
+
+    public function test_report_and_excel_export_only_include_programs_in_assigned_scope(): void
+    {
+        $auditee = $this->userWithPermissions(['quality-improvement.view'], 'Auditee');
+        $this->assignScope($auditee, 'unit', $this->unitA->id);
+        $this->program($auditee, 'QI-REPORT-IN-SCOPE', 'unit', $this->unitA->id);
+        $this->program($auditee, 'QI-REPORT-OUTSIDE', 'unit', $this->unitB->id);
+
+        $this->actingAs($auditee)->getJson('/api/v1/quality-improvements/report')
+            ->assertOk()
+            ->assertJsonPath('summary.total', 1)
+            ->assertJsonFragment(['code' => 'QI-REPORT-IN-SCOPE'])
+            ->assertJsonMissing(['code' => 'QI-REPORT-OUTSIDE']);
+
+        $response = $this->get('/api/v1/quality-improvements/report/export');
+        $response->assertOk();
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'simutu-scope-report-');
+        file_put_contents($temporaryFile, $response->streamedContent());
+        try {
+            $workbook = (new XlsxReader())->load($temporaryFile);
+            $sheet = $workbook->getActiveSheet();
+            $exportedCodes = [];
+            for ($row = 9; $row <= $sheet->getHighestRow(); $row++) {
+                $exportedCodes[] = $sheet->getCell('A' . $row)->getValue();
+            }
+            $this->assertContains('QI-REPORT-IN-SCOPE', $exportedCodes);
+            $this->assertNotContains('QI-REPORT-OUTSIDE', $exportedCodes);
+            $this->assertSame(1, $sheet->getCell('A6')->getValue());
+            $workbook->disconnectWorksheets();
+        } finally {
+            @unlink($temporaryFile);
+        }
+    }
+
+    public function test_evidence_download_requires_access_to_parent_program_and_matching_evidence(): void
+    {
+        Storage::fake('local');
+        config(['google_drive.enabled' => false]);
+
+        $auditee = $this->userWithPermissions(['quality-improvement.view'], 'Auditee');
+        $this->assignScope($auditee, 'unit', $this->unitA->id);
+        $inside = $this->program($auditee, 'QI-EVIDENCE-IN', 'unit', $this->unitA->id);
+        $outside = $this->program($auditee, 'QI-EVIDENCE-OUT', 'unit', $this->unitB->id);
+
+        $insidePath = 'quality-improvements/' . $inside->id . '/inside.pdf';
+        $outsidePath = 'quality-improvements/' . $outside->id . '/outside.pdf';
+        Storage::disk('local')->put($insidePath, 'inside evidence');
+        Storage::disk('local')->put($outsidePath, 'outside evidence');
+
+        $insideEvidence = QualityImprovementEvidence::create([
+            'program_id' => $inside->id, 'file_path' => $insidePath, 'storage_disk' => 'local',
+            'original_name' => 'inside.pdf', 'mime_type' => 'application/pdf', 'file_size' => 15,
+            'uploaded_by' => $auditee->id,
+        ]);
+        $outsideEvidence = QualityImprovementEvidence::create([
+            'program_id' => $outside->id, 'file_path' => $outsidePath, 'storage_disk' => 'local',
+            'original_name' => 'outside.pdf', 'mime_type' => 'application/pdf', 'file_size' => 16,
+            'uploaded_by' => $auditee->id,
+        ]);
+
+        $this->actingAs($auditee)
+            ->get("/api/v1/quality-improvements/{$inside->id}/evidences/{$insideEvidence->id}/download")
+            ->assertOk()->assertSee('inside evidence');
+
+        $this->get("/api/v1/quality-improvements/{$outside->id}/evidences/{$outsideEvidence->id}/download")
+            ->assertForbidden();
+
+        $this->get("/api/v1/quality-improvements/{$inside->id}/evidences/{$outsideEvidence->id}/download")
+            ->assertNotFound();
+    }
+
 }
