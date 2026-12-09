@@ -11,7 +11,7 @@ export default function AppearanceProvider({ children }: { children: React.React
     if (!localStorage.getItem("simutu_token")) return;
     api<{ theme: string }>("/appearance")
       .then(({ theme }) => {
-        document.documentElement.dataset.simutuTheme = ["forest", "apex", "veltrix-dark"].includes(theme) ? theme : "forest";
+        document.documentElement.dataset.simutuTheme = ["forest", "apex", "veltrix-dark", "satria-signature"].includes(theme) ? theme : "forest";
       })
       .catch(() => {
         document.documentElement.dataset.simutuTheme = "forest";
