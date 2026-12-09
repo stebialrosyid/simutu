@@ -1123,12 +1123,25 @@ html[data-simutu-theme="veltrix-dark"] .simutu-shell-loading { color:#e5edf7;bac
 }
 
 
+/* Shared workspace marker is neutral and remains legible across all light themes. */
+.simutu-topbar-context {
+  display:flex;align-items:center;gap:8px;padding:8px 11px;
+  border:1px solid #e2eaf2;border-radius:999px;
+  color:#58728f;background:#f8fafc;font-size:9px;font-weight:800;
+  letter-spacing:.095em;
+}
+.simutu-topbar-context svg { color:#3989a1; }
+html[data-simutu-theme="veltrix-dark"] .simutu-topbar-context {
+  color:#a9c7e7;background:#1b2b42;border-color:#30445f;
+}
+
+
 /* ==========================================================================
    SATRIA Visual Identity 2.0
    Premium institutional workspace: midnight navy, sapphire, teal, warm gold.
    Applied consistently to dashboard, module shell, forms, tables and login.
    ========================================================================== */
-:root {
+html[data-simutu-theme="satria-signature"]{
   --satria-bg:#f3f6fb;
   --satria-panel:#ffffff;
   --satria-panel-soft:#f7f9fc;
@@ -1143,102 +1156,104 @@ html[data-simutu-theme="veltrix-dark"] .simutu-shell-loading { color:#e5edf7;bac
   --satria-radius:16px;
   --satria-shadow:0 8px 24px rgba(27,48,78,.055),0 1px 3px rgba(27,48,78,.035);
 }
-html { scroll-padding-top:88px; }
-body {
+html[data-simutu-theme="satria-signature"]{ scroll-padding-top:88px; }
+html[data-simutu-theme="satria-signature"] body{
   color:var(--satria-ink);
   background:linear-gradient(145deg,#f7f9fc 0%,var(--satria-bg) 100%);
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
-::selection { color:#10213b;background:#dceaf8; }
-.simutu-app { background:var(--satria-bg); }
-.simutu-sidebar {
+html[data-simutu-theme="satria-signature"] ::selection{ color:#10213b;background:#dceaf8; }
+html[data-simutu-theme="satria-signature"] .simutu-app{ background:var(--satria-bg); }
+html[data-simutu-theme="satria-signature"] .simutu-sidebar{
   width:276px;flex:0 0 276px;padding:25px 17px 18px;
   color:#dce8f7;
   background:linear-gradient(180deg,#172b4b 0%,#142440 48%,#101d33 100%);
   border-right:1px solid rgba(197,215,238,.12);
   box-shadow:8px 0 28px rgba(15,31,54,.09);
 }
-.simutu-brand { gap:13px;padding:0 9px 28px; }
-.simutu-brand-mark {
+html[data-simutu-theme="satria-signature"] .simutu-brand{ gap:13px;padding:0 9px 28px; }
+html[data-simutu-theme="satria-signature"] .simutu-brand-mark{
   position:relative;width:46px;height:46px;flex:0 0 46px;
   display:grid;place-items:center;border-radius:15px;
   color:#fff;background:linear-gradient(145deg,#438bd0 0%,#176f88 100%);
   border:1px solid rgba(255,255,255,.22);
   box-shadow:0 8px 20px rgba(28,112,157,.27),inset 0 1px rgba(255,255,255,.22);
 }
-.simutu-brand-mark:after {
+html[data-simutu-theme="satria-signature"] .simutu-brand-mark:after{
   content:"";position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;
   border:2px solid #172b4b;border-radius:50%;background:var(--satria-gold);
 }
-.simutu-brand-name {
+html[data-simutu-theme="satria-signature"] .simutu-brand-name{
   color:#f7faff;font-size:19px;font-weight:850;letter-spacing:.13em;
 }
-.simutu-brand-sub {
+html[data-simutu-theme="satria-signature"] .simutu-brand-sub{
   margin-top:5px;color:#9eb1ca;font-size:9px;font-weight:650;
   letter-spacing:.105em;text-transform:uppercase;
 }
-.simutu-nav-label {
+html[data-simutu-theme="satria-signature"] .simutu-nav-label{
   padding:12px 12px 9px;color:#8298b4;font-size:9px;
   font-weight:800;letter-spacing:.16em;
 }
-.simutu-nav { gap:5px; }
-.simutu-nav a,.simutu-nav .simutu-nav-static {
+html[data-simutu-theme="satria-signature"] .simutu-nav{ gap:5px; }
+html[data-simutu-theme="satria-signature"] .simutu-nav a,
+html[data-simutu-theme="satria-signature"] .simutu-nav .simutu-nav-static{
   min-height:43px;gap:12px;padding:10px 12px;border:1px solid transparent;
   border-radius:11px;color:#c1d0e3;font-size:12px;font-weight:590;
   transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
 }
-.simutu-nav a:hover {
+html[data-simutu-theme="satria-signature"] .simutu-nav a:hover{
   color:#fff;background:rgba(255,255,255,.075);
   border-color:rgba(255,255,255,.055);transform:translateX(2px);
 }
-.simutu-nav .simutu-nav-active {
+html[data-simutu-theme="satria-signature"] .simutu-nav .simutu-nav-active{
   color:#fff;
   background:linear-gradient(100deg,rgba(67,137,207,.25),rgba(22,139,145,.14));
   border-color:rgba(125,184,219,.14);
   box-shadow:inset 3px 0 #65c5c5,0 5px 14px rgba(5,17,34,.12);
 }
-.simutu-nav svg { width:17px;height:17px;opacity:.94; }
-.simutu-sidebar-foot { border-color:rgba(201,219,241,.15); }
-.simutu-sidebar-profile { border-color:rgba(201,219,241,.15); }
-.simutu-sidebar .simutu-user-name { color:#f0f5fc; }
-.simutu-sidebar .simutu-user-role,.simutu-sidebar .text-slate-500 { color:#91a6c0; }
-.simutu-sidebar .simutu-avatar {
+html[data-simutu-theme="satria-signature"] .simutu-nav svg{ width:17px;height:17px;opacity:.94; }
+html[data-simutu-theme="satria-signature"] .simutu-sidebar-foot{ border-color:rgba(201,219,241,.15); }
+html[data-simutu-theme="satria-signature"] .simutu-sidebar-profile{ border-color:rgba(201,219,241,.15); }
+html[data-simutu-theme="satria-signature"] .simutu-sidebar .simutu-user-name{ color:#f0f5fc; }
+html[data-simutu-theme="satria-signature"] .simutu-sidebar .simutu-user-role,
+html[data-simutu-theme="satria-signature"] .simutu-sidebar .text-slate-500{ color:#91a6c0; }
+html[data-simutu-theme="satria-signature"] .simutu-sidebar .simutu-avatar{
   color:#fff;background:linear-gradient(145deg,#438bd0,#147f8c);
   box-shadow:0 4px 12px rgba(0,0,0,.16);
 }
-.simutu-logout { color:#b8c9de;font-size:12px; }
-.simutu-logout:hover { color:#fff; }
-.simutu-main { min-width:0;background:var(--satria-bg); }
-.simutu-topbar {
+html[data-simutu-theme="satria-signature"] .simutu-logout{ color:#b8c9de;font-size:12px; }
+html[data-simutu-theme="satria-signature"] .simutu-logout:hover{ color:#fff; }
+html[data-simutu-theme="satria-signature"] .simutu-main{ min-width:0;background:var(--satria-bg); }
+html[data-simutu-theme="satria-signature"] .simutu-topbar{
   min-height:76px;padding:12px 30px;
   background:rgba(255,255,255,.91);border-bottom:1px solid var(--satria-line);
   box-shadow:0 3px 14px rgba(24,45,74,.035);
   backdrop-filter:blur(18px);
 }
-.simutu-topbar-title { color:#1b2e49;font-size:14px;font-weight:780;letter-spacing:-.015em; }
-.simutu-topbar-sub { color:#8795a9;font-size:10px; }
-.simutu-topbar-context {
+html[data-simutu-theme="satria-signature"] .simutu-topbar-title{ color:#1b2e49;font-size:14px;font-weight:780;letter-spacing:-.015em; }
+html[data-simutu-theme="satria-signature"] .simutu-topbar-sub{ color:#8795a9;font-size:10px; }
+html[data-simutu-theme="satria-signature"] .simutu-topbar-context{
   display:flex;align-items:center;gap:8px;padding:8px 11px;
   border:1px solid #e2eaf2;border-radius:999px;
   color:#58728f;background:#f8fafc;font-size:9px;font-weight:800;
   letter-spacing:.095em;
 }
-.simutu-topbar-context svg { color:#3989a1; }
-.simutu-user-chip {
+html[data-simutu-theme="satria-signature"] .simutu-topbar-context svg{ color:#3989a1; }
+html[data-simutu-theme="satria-signature"] .simutu-user-chip{
   padding:6px 12px 6px 6px;border:1px solid #e5ebf2;
   border-radius:13px;background:#fff;box-shadow:0 3px 10px rgba(24,45,74,.045);
 }
-.simutu-user-name { color:#263a56;font-size:12px;font-weight:750; }
-.simutu-user-role { color:#8a98aa;font-size:10px; }
-.simutu-avatar {
+html[data-simutu-theme="satria-signature"] .simutu-user-name{ color:#263a56;font-size:12px;font-weight:750; }
+html[data-simutu-theme="satria-signature"] .simutu-user-role{ color:#8a98aa;font-size:10px; }
+html[data-simutu-theme="satria-signature"] .simutu-avatar{
   width:37px;height:37px;border-radius:12px;
   background:linear-gradient(145deg,#367dc2,#167f8d);
   box-shadow:0 4px 10px rgba(43,112,169,.16);
 }
-.simutu-content {
+html[data-simutu-theme="satria-signature"] .simutu-content{
   max-width:1560px;padding:30px 34px 42px;
 }
-.simutu-hero {
+html[data-simutu-theme="satria-signature"] .simutu-hero{
   min-height:190px;padding:33px 38px;border:1px solid rgba(255,255,255,.12);
   border-radius:20px;color:#fff;
   background:
@@ -1247,176 +1262,182 @@ body {
     linear-gradient(112deg,#142440 0%,#1d426b 56%,#176d78 100%);
   box-shadow:0 16px 36px rgba(22,54,86,.17),inset 0 1px rgba(255,255,255,.13);
 }
-.simutu-hero:before {
+html[data-simutu-theme="satria-signature"] .simutu-hero:before{
   content:"";position:absolute;right:8%;bottom:-185px;width:370px;height:300px;
   border:1px solid rgba(226,241,251,.17);border-radius:50%;
   box-shadow:0 0 0 25px rgba(226,241,251,.045),0 0 0 54px rgba(226,241,251,.028);
   pointer-events:none;
 }
-.simutu-hero-kicker {
+html[data-simutu-theme="satria-signature"] .simutu-hero-kicker{
   display:flex;align-items:center;gap:9px;color:#d7c092;
   font-size:9px;font-weight:850;letter-spacing:.18em;
 }
-.simutu-hero-kicker:before {
+html[data-simutu-theme="satria-signature"] .simutu-hero-kicker:before{
   content:"";width:19px;height:1px;background:var(--satria-gold);
 }
-.simutu-hero h1 {
+html[data-simutu-theme="satria-signature"] .simutu-hero h1{
   color:#fff;font-size:clamp(23px,2.4vw,32px);
   font-weight:790;letter-spacing:-.035em;line-height:1.25;
 }
-.simutu-hero p { color:#d4e1ef;font-size:12px;line-height:1.85; }
-.simutu-hero p strong { color:#fff;font-weight:750; }
-.simutu-hero-icon {
+html[data-simutu-theme="satria-signature"] .simutu-hero p{ color:#d4e1ef;font-size:12px;line-height:1.85; }
+html[data-simutu-theme="satria-signature"] .simutu-hero p strong{ color:#fff;font-weight:750; }
+html[data-simutu-theme="satria-signature"] .simutu-hero-icon{
   width:88px;height:88px;flex:0 0 88px;border:1px solid rgba(234,244,250,.24);
   border-radius:23px;color:#e6f5f5;
   background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.055));
   box-shadow:inset 0 1px rgba(255,255,255,.15),0 10px 25px rgba(7,24,43,.12);
   backdrop-filter:blur(10px);
 }
-.simutu-eyebrow { color:#347b91;font-size:10px;font-weight:850;letter-spacing:.14em; }
-.simutu-stat-grid { gap:16px;margin-top:20px; }
-.simutu-stat-card,.simutu-panel {
+html[data-simutu-theme="satria-signature"] .simutu-eyebrow{ color:#347b91;font-size:10px;font-weight:850;letter-spacing:.14em; }
+html[data-simutu-theme="satria-signature"] .simutu-stat-grid{ gap:16px;margin-top:20px; }
+html[data-simutu-theme="satria-signature"] .simutu-stat-card,
+html[data-simutu-theme="satria-signature"] .simutu-panel{
   border:1px solid var(--satria-line);border-radius:var(--satria-radius);
   background:var(--satria-panel);box-shadow:var(--satria-shadow);
   transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
 }
-.simutu-stat-card {
+html[data-simutu-theme="satria-signature"] .simutu-stat-card{
   position:relative;min-height:138px;overflow:hidden;padding:20px 20px 18px 23px;
 }
-.simutu-stat-card:before {
+html[data-simutu-theme="satria-signature"] .simutu-stat-card:before{
   content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#258f97;
 }
-.simutu-stat-card:nth-child(2):before { background:#5289c2; }
-.simutu-stat-card:nth-child(3):before { background:#c4a06a; }
-.simutu-stat-card:nth-child(4):before { background:#8a7db2; }
-.simutu-stat-card:hover,.simutu-panel:hover {
+html[data-simutu-theme="satria-signature"] .simutu-stat-card:nth-child(2):before{ background:#5289c2; }
+html[data-simutu-theme="satria-signature"] .simutu-stat-card:nth-child(3):before{ background:#c4a06a; }
+html[data-simutu-theme="satria-signature"] .simutu-stat-card:nth-child(4):before{ background:#8a7db2; }
+html[data-simutu-theme="satria-signature"] .simutu-stat-card:hover,
+html[data-simutu-theme="satria-signature"] .simutu-panel:hover{
   transform:translateY(-2px);border-color:#d4e0ec;
   box-shadow:0 13px 27px rgba(27,48,78,.085),0 2px 5px rgba(27,48,78,.035);
 }
-.simutu-stat-top { color:#78879a;font-size:11px;font-weight:680; }
-.simutu-stat-icon {
+html[data-simutu-theme="satria-signature"] .simutu-stat-top{ color:#78879a;font-size:11px;font-weight:680; }
+html[data-simutu-theme="satria-signature"] .simutu-stat-icon{
   width:41px;height:41px;border-radius:13px;color:#267b87;
   background:linear-gradient(145deg,#e8f3f5,#edf4fa);
 }
-.simutu-stat-card:nth-child(2) .simutu-stat-icon { color:#4d7fae;background:#edf3fa; }
-.simutu-stat-card:nth-child(3) .simutu-stat-icon { color:#a17e4b;background:#f7f1e7; }
-.simutu-stat-card:nth-child(4) .simutu-stat-icon { color:#796c9f;background:#f1eff8; }
-.simutu-stat-value { margin-top:15px;color:#1b3453;font-size:32px;font-weight:820; }
-.simutu-stat-note { color:#96a1b0;font-size:10px; }
-.simutu-panel-grid { gap:18px;margin-top:19px; }
-.simutu-panel { min-width:0;padding:22px; }
-.simutu-panel-title { color:#263c59;font-size:14px;font-weight:800; }
-.simutu-panel-subtitle { color:#8d9bad;font-size:10px; }
-.simutu-ppepp-grid { gap:9px;margin-top:20px; }
-.simutu-ppepp-step {
+html[data-simutu-theme="satria-signature"] .simutu-stat-card:nth-child(2) .simutu-stat-icon{ color:#4d7fae;background:#edf3fa; }
+html[data-simutu-theme="satria-signature"] .simutu-stat-card:nth-child(3) .simutu-stat-icon{ color:#a17e4b;background:#f7f1e7; }
+html[data-simutu-theme="satria-signature"] .simutu-stat-card:nth-child(4) .simutu-stat-icon{ color:#796c9f;background:#f1eff8; }
+html[data-simutu-theme="satria-signature"] .simutu-stat-value{ margin-top:15px;color:#1b3453;font-size:32px;font-weight:820; }
+html[data-simutu-theme="satria-signature"] .simutu-stat-note{ color:#96a1b0;font-size:10px; }
+html[data-simutu-theme="satria-signature"] .simutu-panel-grid{ gap:18px;margin-top:19px; }
+html[data-simutu-theme="satria-signature"] .simutu-panel{ min-width:0;padding:22px; }
+html[data-simutu-theme="satria-signature"] .simutu-panel-title{ color:#263c59;font-size:14px;font-weight:800; }
+html[data-simutu-theme="satria-signature"] .simutu-panel-subtitle{ color:#8d9bad;font-size:10px; }
+html[data-simutu-theme="satria-signature"] .simutu-ppepp-grid{ gap:9px;margin-top:20px; }
+html[data-simutu-theme="satria-signature"] .simutu-ppepp-step{
   position:relative;min-height:87px;overflow:hidden;padding:13px 11px 12px 14px;
   border:1px solid #e6edf4;border-radius:12px;
   background:linear-gradient(145deg,#fff 0%,#f7f9fc 100%);
   box-shadow:inset 0 1px #fff,0 3px 8px rgba(28,52,82,.035);
 }
-.simutu-ppepp-step:before { background:#3c9098;opacity:.9; }
-.simutu-ppepp-number { color:#3c8190;font-size:9px;font-weight:850;letter-spacing:.085em; }
-.simutu-ppepp-name { color:#344a66;font-size:11px;font-weight:760; }
-.simutu-activity-item { padding:14px 2px;border-color:#edf1f6; }
-.simutu-activity-dot { background:#24989a;box-shadow:0 0 0 4px #e7f4f4; }
-.simutu-activity-title { color:#344a66;font-size:11px;font-weight:730; }
-.simutu-activity-meta { color:#94a1b1;font-size:10px; }
-.simutu-footer { color:#9aa6b5;font-size:10px; }
-.simutu-alert { border-color:#f0d2cf;color:#a84843;background:#fff6f4; }
-.simutu-mobile-toggle { color:#39516e; }
-.simutu-shell-loading {
+html[data-simutu-theme="satria-signature"] .simutu-ppepp-step:before{ background:#3c9098;opacity:.9; }
+html[data-simutu-theme="satria-signature"] .simutu-ppepp-number{ color:#3c8190;font-size:9px;font-weight:850;letter-spacing:.085em; }
+html[data-simutu-theme="satria-signature"] .simutu-ppepp-name{ color:#344a66;font-size:11px;font-weight:760; }
+html[data-simutu-theme="satria-signature"] .simutu-activity-item{ padding:14px 2px;border-color:#edf1f6; }
+html[data-simutu-theme="satria-signature"] .simutu-activity-dot{ background:#24989a;box-shadow:0 0 0 4px #e7f4f4; }
+html[data-simutu-theme="satria-signature"] .simutu-activity-title{ color:#344a66;font-size:11px;font-weight:730; }
+html[data-simutu-theme="satria-signature"] .simutu-activity-meta{ color:#94a1b1;font-size:10px; }
+html[data-simutu-theme="satria-signature"] .simutu-footer{ color:#9aa6b5;font-size:10px; }
+html[data-simutu-theme="satria-signature"] .simutu-alert{ border-color:#f0d2cf;color:#a84843;background:#fff6f4; }
+html[data-simutu-theme="satria-signature"] .simutu-mobile-toggle{ color:#39516e; }
+html[data-simutu-theme="satria-signature"] .simutu-shell-loading{
   color:#243a56;background:radial-gradient(circle at 50% 38%,#fff 0%,#f1f5fa 72%);
 }
-.simutu-loading-mark {
+html[data-simutu-theme="satria-signature"] .simutu-loading-mark{
   color:#fff;background:linear-gradient(145deg,#347dc5,#167e89);
   box-shadow:0 9px 22px rgba(38,113,167,.2);
 }
 
 /* Consistent module surfaces: lists, forms, tables and action controls. */
-.simutu-module-content {
+html[data-simutu-theme="satria-signature"] .simutu-module-content{
   background:linear-gradient(145deg,#f7f9fc 0%,#eef3f8 100%) !important;
 }
-.simutu-module-content > main.min-h-screen,
-.simutu-module-content > div.min-h-screen {
+html[data-simutu-theme="satria-signature"] .simutu-module-content > main.min-h-screen,
+html[data-simutu-theme="satria-signature"] .simutu-module-content > div.min-h-screen{
   background:transparent !important;
 }
-.simutu-module-content > main.min-h-screen > header,
-.simutu-module-content > div.min-h-screen > header {
+html[data-simutu-theme="satria-signature"] .simutu-module-content > main.min-h-screen > header,
+html[data-simutu-theme="satria-signature"] .simutu-module-content > div.min-h-screen > header{
   padding:19px 30px;background:rgba(255,255,255,.9);
   border-bottom:1px solid var(--satria-line);
   box-shadow:0 3px 12px rgba(26,48,77,.03);
   backdrop-filter:blur(14px);
 }
-.simutu-module-content h1,.simutu-module-content h2,.simutu-module-content h3 {
+html[data-simutu-theme="satria-signature"] .simutu-module-content h1,
+html[data-simutu-theme="satria-signature"] .simutu-module-content h2,
+html[data-simutu-theme="satria-signature"] .simutu-module-content h3{
   color:#203854;letter-spacing:-.025em;
 }
-.simutu-module-content section.rounded-xl,
-.simutu-module-content section.rounded-2xl,
-.simutu-module-content article.rounded-xl,
-.simutu-module-content article.rounded-2xl,
-.simutu-module-content div.overflow-hidden.rounded-xl,
-.simutu-module-content div.overflow-hidden.rounded-2xl {
+html[data-simutu-theme="satria-signature"] .simutu-module-content section.rounded-xl,
+html[data-simutu-theme="satria-signature"] .simutu-module-content section.rounded-2xl,
+html[data-simutu-theme="satria-signature"] .simutu-module-content article.rounded-xl,
+html[data-simutu-theme="satria-signature"] .simutu-module-content article.rounded-2xl,
+html[data-simutu-theme="satria-signature"] .simutu-module-content div.overflow-hidden.rounded-xl,
+html[data-simutu-theme="satria-signature"] .simutu-module-content div.overflow-hidden.rounded-2xl{
   border-color:var(--satria-line);border-radius:16px;
   box-shadow:var(--satria-shadow);
 }
-.simutu-module-content .bg-white { background:#fff; }
-.simutu-module-content .bg-slate-50 { background:#f7f9fc; }
-.simutu-module-content .border-slate-200,
-.simutu-module-content .border-slate-300 { border-color:var(--satria-line); }
-.simutu-module-content .text-slate-900,
-.simutu-module-content .text-slate-800 { color:#203854; }
-.simutu-module-content .text-slate-700 { color:#465b75; }
-.simutu-module-content .text-slate-600 { color:#657890; }
-.simutu-module-content .text-slate-500 { color:#7c8da3; }
-.simutu-module-content .text-slate-400 { color:#96a4b6; }
-.simutu-module-content .text-blue-700 { color:#287a91; }
-.simutu-module-content .bg-blue-50 { background:#eaf3f7; }
-.simutu-module-content .bg-blue-100 { background:#dfedf3; }
-.simutu-module-content .bg-blue-600,
-.simutu-module-content .bg-blue-700 {
+html[data-simutu-theme="satria-signature"] .simutu-module-content .bg-white{ background:#fff; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .bg-slate-50{ background:#f7f9fc; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .border-slate-200,
+html[data-simutu-theme="satria-signature"] .simutu-module-content .border-slate-300{ border-color:var(--satria-line); }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .text-slate-900,
+html[data-simutu-theme="satria-signature"] .simutu-module-content .text-slate-800{ color:#203854; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .text-slate-700{ color:#465b75; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .text-slate-600{ color:#657890; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .text-slate-500{ color:#7c8da3; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .text-slate-400{ color:#96a4b6; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .text-blue-700{ color:#287a91; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .bg-blue-50{ background:#eaf3f7; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .bg-blue-100{ background:#dfedf3; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .bg-blue-600,
+html[data-simutu-theme="satria-signature"] .simutu-module-content .bg-blue-700{
   color:#fff;background:linear-gradient(135deg,#3479c2,#1d7f8e);
 }
-.simutu-module-content .hover\\:bg-blue-700:hover,
-.simutu-module-content .hover\\:bg-blue-800:hover { background:#1b657b; }
-.simutu-module-content .border-blue-200 { border-color:#d1e3ec; }
-.simutu-module-content button {
+html[data-simutu-theme="satria-signature"] .simutu-module-content .hover\\:bg-blue-700:hover,
+html[data-simutu-theme="satria-signature"] .simutu-module-content .hover\\:bg-blue-800:hover{ background:#1b657b; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .border-blue-200{ border-color:#d1e3ec; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content button{
   border-radius:10px;font-weight:650;
   transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease;
 }
-.simutu-module-content button:focus-visible,
-.simutu-nav a:focus-visible,.simutu-logout:focus-visible {
+html[data-simutu-theme="satria-signature"] .simutu-module-content button:focus-visible,
+html[data-simutu-theme="satria-signature"] .simutu-nav a:focus-visible,
+html[data-simutu-theme="satria-signature"] .simutu-logout:focus-visible{
   outline:3px solid rgba(52,118,197,.32);outline-offset:2px;
 }
-.simutu-module-content button.bg-blue-600,
-.simutu-module-content button.bg-blue-700 {
+html[data-simutu-theme="satria-signature"] .simutu-module-content button.bg-blue-600,
+html[data-simutu-theme="satria-signature"] .simutu-module-content button.bg-blue-700{
   box-shadow:0 4px 11px rgba(39,112,158,.15);
 }
-.simutu-module-content input:not([type="checkbox"]):not([type="radio"]),
-.simutu-module-content select,.simutu-module-content textarea {
+html[data-simutu-theme="satria-signature"] .simutu-module-content input:not([type="checkbox"]):not([type="radio"]),
+html[data-simutu-theme="satria-signature"] .simutu-module-content select,
+html[data-simutu-theme="satria-signature"] .simutu-module-content textarea{
   min-height:41px;padding:9px 12px;color:#293f5b;
   background:#fff;border:1px solid #dce5ef;border-radius:10px;
   box-shadow:inset 0 1px 2px rgba(24,48,77,.025);
 }
-.simutu-module-content textarea { min-height:90px; }
-.simutu-module-content input:focus,
-.simutu-module-content select:focus,
-.simutu-module-content textarea:focus {
+html[data-simutu-theme="satria-signature"] .simutu-module-content textarea{ min-height:90px; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content input:focus,
+html[data-simutu-theme="satria-signature"] .simutu-module-content select:focus,
+html[data-simutu-theme="satria-signature"] .simutu-module-content textarea:focus{
   border-color:#72a8c9 !important;
   box-shadow:0 0 0 3px rgba(53,128,177,.13);
 }
-.simutu-module-content table { border-collapse:separate;border-spacing:0; }
-.simutu-module-content thead th {
+html[data-simutu-theme="satria-signature"] .simutu-module-content table{ border-collapse:separate;border-spacing:0; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content thead th{
   color:#60758e;background:#f3f7fa;border-color:#e4ebf2;
   font-size:10px;font-weight:780;letter-spacing:.055em;text-transform:uppercase;
 }
-.simutu-module-content tbody td { color:#50647d;border-color:#edf1f6; }
-.simutu-module-content tbody tr:hover { background:#f5f9fc; }
-.simutu-module-content .bg-emerald-50 { background:#edf7f4; }
-.simutu-module-content .text-emerald-700 { color:#247a6c; }
-.simutu-module-content .border-emerald-200 { border-color:#d0e8df; }
-.simutu-module-content .bg-red-50 { background:#fff3f1; }
-.simutu-module-content .text-red-700 { color:#a84b43; }
-.simutu-module-content .border-red-200 { border-color:#f0d7d3; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content tbody td{ color:#50647d;border-color:#edf1f6; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content tbody tr:hover{ background:#f5f9fc; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .bg-emerald-50{ background:#edf7f4; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .text-emerald-700{ color:#247a6c; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .border-emerald-200{ border-color:#d0e8df; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .bg-red-50{ background:#fff3f1; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .text-red-700{ color:#a84b43; }
+html[data-simutu-theme="satria-signature"] .simutu-module-content .border-red-200{ border-color:#f0d7d3; }
 
 /* SATRIA login: a confident welcome panel with a calm, readable sign-in form. */
 .simutu-login-page {
@@ -1468,78 +1489,7 @@ body {
 .simutu-login-security svg { color:#3d8893; }
 .simutu-login-copyright { border-color:#edf1f6;color:#9aa6b5; }
 
-/* Apex Horizon remains a cool, blue-forward light preset. */
-html[data-simutu-theme="apex"] body { background:#f2f6fb;color:#1d3552; }
-html[data-simutu-theme="apex"] .simutu-sidebar {
-  background:linear-gradient(180deg,#1a3152 0%,#172b49 56%,#13233d 100%);
-}
-html[data-simutu-theme="apex"] .simutu-nav .simutu-nav-active {
-  background:linear-gradient(100deg,rgba(75,143,211,.28),rgba(35,157,170,.15));
-  box-shadow:inset 3px 0 #70c5dc,0 5px 14px rgba(5,17,34,.12);
-}
-html[data-simutu-theme="apex"] .simutu-hero {
-  background:
-    radial-gradient(ellipse at 88% 112%,rgba(41,171,184,.28),transparent 34%),
-    linear-gradient(112deg,#1b3457 0%,#24558a 60%,#167d88 100%);
-}
-html[data-simutu-theme="apex"] .simutu-stat-card:before { background:#2a98a6; }
-html[data-simutu-theme="apex"] .simutu-module-content .text-blue-700 { color:#287d9b; }
-html[data-simutu-theme="apex"] .simutu-module-content .bg-blue-600,
-html[data-simutu-theme="apex"] .simutu-module-content .bg-blue-700 {
-  background:linear-gradient(135deg,#347fc8,#218d9a);
-}
-html[data-simutu-theme="apex"] .simutu-loading-mark { background:#287f9a; }
 
-/* Refined Midnight preset. */
-html[data-simutu-theme="veltrix-dark"] .simutu-sidebar {
-  border-right-color:#2b3c55;
-}
-html[data-simutu-theme="veltrix-dark"] .simutu-brand-mark {
-  border-color:rgba(255,255,255,.15);
-  box-shadow:0 8px 22px rgba(37,99,235,.25);
-}
-html[data-simutu-theme="veltrix-dark"] .simutu-topbar-context {
-  color:#a9c7e7;background:#1b2b42;border-color:#30445f;
-}
-html[data-simutu-theme="veltrix-dark"] .simutu-stat-card,
-html[data-simutu-theme="veltrix-dark"] .simutu-panel {
-  border-radius:16px;border-color:#304158;
-}
-html[data-simutu-theme="veltrix-dark"] .simutu-module-content button:focus-visible,
-html[data-simutu-theme="veltrix-dark"] .simutu-nav a:focus-visible {
-  outline-color:rgba(96,165,250,.55);
-}
-@media(max-width:1050px) {
-  .simutu-sidebar { width:248px;flex-basis:248px; }
-}
-@media(max-width:760px) {
-  .simutu-sidebar {
-    background:linear-gradient(180deg,#172b4b 0%,#101d33 100%);
-    border-right:0;border-bottom:1px solid rgba(201,219,241,.15);
-  }
-  .simutu-topbar { padding:10px 16px; }
-  .simutu-content { padding:21px 16px 30px; }
-  .simutu-hero { min-height:0;padding:25px 21px;border-radius:17px; }
-  .simutu-hero-icon { width:60px;height:60px;flex-basis:60px;border-radius:17px; }
-  .simutu-stat-grid { gap:11px;margin-top:15px; }
-  .simutu-stat-card { min-height:122px;padding:15px 13px 14px 17px; }
-  .simutu-stat-value { font-size:27px; }
-  .simutu-panel-grid { gap:13px;margin-top:14px; }
-  .simutu-panel { padding:17px; }
-  .simutu-module-content > main.min-h-screen > header,
-  .simutu-module-content > div.min-h-screen > header { padding:14px 16px; }
-  .simutu-module-content > main.min-h-screen > header > div,
-  .simutu-module-content > div.min-h-screen > header > div { align-items:flex-start; }
-  .simutu-login-page { padding:18px; }
-}
-@media(max-width:480px) {
-  .simutu-user-chip { padding:5px;border:0;background:transparent;box-shadow:none; }
-  .simutu-user-role { display:none; }
-  .simutu-hero { align-items:flex-start; }
-  .simutu-hero-icon { margin-top:8px; }
-  .simutu-ppepp-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .simutu-login-layout { border-radius:0; }
-}
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important;transition-duration:.01ms !important;animation-duration:.01ms !important; }
 }
