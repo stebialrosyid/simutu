@@ -66,7 +66,7 @@ class QualityImprovementController extends Controller
             'status' => ['nullable', Rule::in(['proposed', 'approved', 'in_progress', 'completed', 'evaluated', 'cancelled'])],
         ]);
 
-        $allPrograms = QualityImprovementProgram::query()->get(['start_date', 'created_at']);
+        $allPrograms = $this->scopedProgramsQuery($request->user())->get(['start_date', 'created_at']);
         $availableYears = $allPrograms->map(function ($program) {
             $date = $program->start_date ?: $program->created_at;
             return (int) substr((string) $date, 0, 4);
