@@ -87,10 +87,10 @@ export default function Home() {
     <div className="simutu-app">
       <aside className={`simutu-sidebar ${mobileMenu ? "simutu-sidebar-open" : ""}`}>
         <div className="simutu-brand">
-          <div className="simutu-brand-mark"><ShieldCheck size={23} /></div>
+          <div className="simutu-brand-mark"><ShieldCheck size={22} strokeWidth={1.8} /></div>
           <div><div className="simutu-brand-name">SATRIA</div><div className="simutu-brand-sub">STEBIA · Tata Kelola Mutu</div></div>
         </div>
-        <div className="simutu-nav-label">Menu Utama</div>
+        <div className="simutu-nav-label">PUSAT KENDALI</div>
         <nav className="simutu-nav">
           {menu.filter(([label, , href]) => {
             const isSuperAdmin = currentUser?.roles.some(role => role.name === "Super Admin") ?? false;
@@ -101,6 +101,7 @@ export default function Home() {
             return <a key={label} href={href} onClick={() => setMobileMenu(false)} className={active ? "simutu-nav-active" : ""}><Icon size={17} />{label}</a>;
           })}
         </nav>
+        <div className="simutu-sidebar-profile"><div className="simutu-avatar">{initials}</div><div className="min-w-0"><div className="simutu-user-name truncate">{currentUser?.name || "Memuat pengguna..."}</div><div className="simutu-user-role truncate">{currentUser?.roles.map(role => role.name).join(", ") || "Pengguna"}</div></div></div>
         <div className="simutu-sidebar-foot">
           <button onClick={logout} className="simutu-logout"><LogOut size={17} /> Keluar dari sistem</button>
           <div className="text-[10px] text-slate-500 mt-2">SATRIA STEBIA · v0.1</div>
@@ -115,6 +116,7 @@ export default function Home() {
             </button>
             <div><div className="simutu-topbar-title">Dashboard</div><div className="simutu-topbar-sub">Sistem Akuntabilitas dan Tata Kelola Mutu Perguruan Tinggi</div></div>
           </div>
+          <div className="simutu-topbar-context hidden md:flex"><ShieldCheck size={14}/> SATRIA WORKSPACE</div>
           <div className="simutu-user-chip">
             <div className="simutu-avatar">{initials}</div>
             <div className="hidden sm:block"><div className="simutu-user-name">{currentUser?.name || "Memuat pengguna..."}</div><div className="simutu-user-role">{currentUser?.roles.map(role => role.name).join(", ") || "Memuat peran..."}</div></div>
@@ -124,7 +126,7 @@ export default function Home() {
         <div className="simutu-content">
           <div className="simutu-hero">
             <div className="simutu-hero-copy">
-              <div className="simutu-hero-kicker">SATRIA · PENJAMINAN MUTU INTERNAL STEBIA</div>
+              <div className="simutu-hero-kicker">PUSAT KENDALI MUTU · STEBIA</div>
               <h1>{data?.institution?.name || "SEKOLAH TINGGI EKONOMI DAN BISNIS ISLAM AL ROSYID BOJONEGORO JAWA TIMUR"}</h1>
               <p><strong>Satu Sistem untuk Mutu yang Lebih Terukur.</strong> SATRIA mengintegrasikan pengelolaan standar, evaluasi, audit, dan peningkatan mutu institusi dalam satu sistem.</p>
             </div>
