@@ -49,17 +49,14 @@ class QualityImprovementController extends Controller
 
     public function index(Request $request)
     {
-        return QualityImprovementProgram::with([
-            'institution:id,name', 'responsible:id,name', 'standard:id,code,title',
-            'indicator:id,code,statement',
-        ])
+        return $this->scopedProgramsQuery($request->user())
+            ->with(['institution:id,name', 'responsible:id,name', 'standard:id,code,title', 'indicator:id,code,statement'])
             ->when($request->filled('institution_id'), fn ($q) => $q->where('institution_id', $request->integer('institution_id')))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
             ->when($request->filled('search'), fn ($q) => $q->where(fn ($sub) => $sub
                 ->where('code', 'like', '%' . $request->string('search')->toString() . '%')
                 ->orWhere('title', 'like', '%' . $request->string('search')->toString() . '%')))
-            ->orderByDesc('created_at')
-            ->paginate(min(max($request->integer('per_page', 20), 1), 100));
+            ->orderByDesc('created_at')->paginate(min(max($request->integer('per_page', 20), 1), 100));
     }
 
     public function report(Request $request)
@@ -265,8 +262,9 @@ class QualityImprovementController extends Controller
         ]);
     }
 
-    public function show(QualityImprovementProgram $program)
+    public function show(Request $request, QualityImprovementProgram $program)
     {
+        $this->assertProgramReadAccess($request, $program);
         return response()->json(['data' => $program->load([
             'institution:id,name', 'responsible:id,name', 'standard:id,code,title',
             'indicator:id,code,statement', 'creator:id,name', 'evaluator:id,name', 'progressUpdates', 'evidences',
@@ -462,7 +460,7 @@ class QualityImprovementController extends Controller
     {
         $required = $partial ? 'sometimes' : 'required';
         return $request->validate([
-            'institution_id' => [$required, 'integer', 'exists:institutions,id'],
+            'institution_id' => [$required, 'integer', 'exists:institutions,id'],\n            'scope_type' => ['sometimes', Rule::in(['institution', 'faculty', 'study_program', 'unit'])],\n            'scope_id' => ['nullable', 'integer', 'min:1'],
             'code' => [$required, 'string', 'max:50', Rule::unique('quality_improvement_programs')->where('institution_id', $request->input('institution_id'))->ignore($ignoreId)],
             'title' => [$required, 'string', 'max:200'],
             'problem_statement' => [$required, 'string'],
