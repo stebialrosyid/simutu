@@ -8,10 +8,10 @@ import { api } from "@/lib/api";
 type Theme = "forest" | "apex" | "veltrix-dark";
 
 const themes = [
-  { id: "forest" as const, name: "STEBIA Forest", description: "Tema hijau institusional yang sudah disempurnakan untuk SIMUTU.", sidebar: "#244936", accent: "#315d43", surface: "#f3f5f2", highlight: "#e6ede3" },
-  { id: "apex" as const, name: "Apex Inspired", description: "Adaptasi gaya Apex Dashboard: navy modern, aksen teal-biru, panel bersih, dan hierarki visual yang tegas.", sidebar: "#202d43", accent: "#287d86", surface: "#f3f6f9", highlight: "#e5f0f2" },
-  { id: "veltrix-dark" as const, name: "Veltrix Dark", description: "Tema gelap bergaya dashboard Veltrix: sidebar gelap, panel slate, kontras nyaman, dan aksen biru-teal.", sidebar: "#111827", accent: "#3b82f6", surface: "#0f172a", highlight: "#24344d" },
-];
+  { id: "forest" as const, name: "SATRIA Signature", description: "Identitas utama SATRIA: navy institusional, biru safir, teal, dan aksen emas yang hangat.", sidebar: "#142440", accent: "#168b91", surface: "#f3f6fb", highlight: "#e8f1f7" },
+  { id: "apex" as const, name: "Apex Horizon", description: "Tampilan terang premium dengan perpaduan navy, biru safir, dan teal modern.", sidebar: "#1a3152", accent: "#347fc8", surface: "#f2f6fb", highlight: "#e3eef7" },
+  { id: "veltrix-dark" as const, name: "SATRIA Midnight", description: "Mode gelap yang tenang dengan panel slate, aksen safir, dan kontras yang nyaman.", sidebar: "#111827", accent: "#3b82f6", surface: "#0f172a", highlight: "#24344d" },
+] as const;
 
 export default function AppearancePage() {
   const router = useRouter();
@@ -46,7 +46,7 @@ export default function AppearancePage() {
 
   return (
     <main className="min-h-screen">
-      <header><div className="mx-auto flex max-w-6xl items-center justify-between gap-4"><div><h1>Pengaturan Tampilan</h1><p className="mt-1 text-sm text-slate-500">Pilih identitas visual yang digunakan oleh seluruh pengguna SIMUTU.</p></div><div className="rounded-xl bg-emerald-50 p-3 text-emerald-700"><Palette size={22}/></div></div></header>
+      <header><div className="mx-auto flex max-w-6xl items-center justify-between gap-4"><div><h1>Pengaturan Tampilan</h1><p className="mt-1 text-sm text-slate-500">Pilih identitas visual yang digunakan oleh seluruh pengguna SATRIA.</p></div><div className="rounded-xl bg-emerald-50 p-3 text-emerald-700"><Palette size={22}/></div></div></header>
       <div className="mx-auto max-w-6xl space-y-6 p-6">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-start gap-3"><ShieldCheck className="mt-1 text-emerald-700" size={21}/><div><h2 className="font-bold text-slate-800">Tema global institusi</h2><p className="mt-1 text-sm leading-6 text-slate-500">Tema yang diterapkan akan digunakan pada dashboard dan seluruh halaman internal, termasuk ketika pengguna lain masuk dari perangkat berbeda.</p></div></div>
