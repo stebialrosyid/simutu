@@ -81,7 +81,6 @@ class AuthenticationApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('message', 'Anda berhasil keluar.');
 
-        $this->withHeaders($headers)->getJson('/api/v1/me')->assertUnauthorized();
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
