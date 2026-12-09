@@ -109,7 +109,12 @@ class QualityImprovementScopeSecurityTest extends TestCase
         $this->actingAs($reviewer)->getJson('/api/v1/quality-improvements/' . $program->id)->assertOk();
         $this->patchJson('/api/v1/quality-improvements/' . $program->id . '/status', ['status' => 'approved'])->assertForbidden();
         $this->postJson('/api/v1/quality-improvements/' . $program->id . '/evidences', [])->assertForbidden();
-        $this->deleteJson('/api/v1/quality-improvements/' . $program->id . '/evidences/1')->assertForbidden();
+        $evidence = QualityImprovementEvidence::create([
+            'program_id' => $program->id, 'file_path' => 'private/test.pdf', 'storage_disk' => 'local',
+            'original_name' => 'test.pdf', 'mime_type' => 'application/pdf', 'file_size' => 12,
+            'uploaded_by' => $creator->id,
+        ]);
+        $this->deleteJson('/api/v1/quality-improvements/' . $program->id . '/evidences/' . $evidence->id)->assertForbidden();
     }
 
     public function test_reviewer_cannot_evaluate_a_program_they_created(): void
