@@ -6,6 +6,7 @@ use App\Models\Faculty;
 use App\Models\Institution;
 use App\Models\Permission;
 use App\Models\QualityImprovementProgram;
+use App\Models\QualityImprovementEvidence;
 use App\Models\Role;
 use App\Models\StudyProgram;
 use App\Models\Unit;
