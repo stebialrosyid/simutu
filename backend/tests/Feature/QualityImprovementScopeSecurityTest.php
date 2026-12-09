@@ -71,7 +71,7 @@ class QualityImprovementScopeSecurityTest extends TestCase
         $this->program($auditee, 'QI-UNIT-B', 'unit', $this->unitB->id);
 
         $this->actingAs($auditee)->getJson('/api/v1/quality-improvements')
-            ->assertOk()->assertJsonCount(1, 'data.data')
+            ->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonFragment(['code' => 'QI-UNIT-A'])
             ->assertJsonMissing(['code' => 'QI-UNIT-B']);
 
