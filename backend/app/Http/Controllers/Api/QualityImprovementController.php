@@ -153,6 +153,17 @@ class QualityImprovementController extends Controller
 
         return response()->json([
             'institutions' => $institutions,
+            'faculties' => DB::table('faculties')->select('id', 'institution_id', 'code', 'name')
+                ->when($institutionIds !== null, fn ($q) => $q->whereIn('institution_id', $institutionIds))
+                ->orderBy('name')->get(),
+            'study_programs' => DB::table('study_programs')
+                ->join('faculties', 'study_programs.faculty_id', '=', 'faculties.id')
+                ->select('study_programs.id', 'study_programs.faculty_id', 'study_programs.code', 'study_programs.name')
+                ->when($institutionIds !== null, fn ($q) => $q->whereIn('faculties.institution_id', $institutionIds))
+                ->orderBy('study_programs.name')->get(),
+            'units' => DB::table('units')->select('id', 'institution_id', 'code', 'name')
+                ->when($institutionIds !== null, fn ($q) => $q->whereIn('institution_id', $institutionIds))
+                ->orderBy('name')->get(),
             'users' => DB::table('users')->where('is_active', true)->select('id', 'name')->orderBy('name')->get(),
             'standards' => $standards,
             'findings' => $findings,
