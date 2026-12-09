@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { Check, Palette, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 
-type Theme = "forest" | "apex" | "veltrix-dark";
+type Theme = "forest" | "apex" | "veltrix-dark" | "satria-signature";
 
 const themes = [
-  { id: "forest" as const, name: "SATRIA Signature", description: "Identitas utama SATRIA: navy institusional, biru safir, teal, dan aksen emas yang hangat.", sidebar: "#142440", accent: "#168b91", surface: "#f3f6fb", highlight: "#e8f1f7" },
-  { id: "apex" as const, name: "Apex Horizon", description: "Tampilan terang premium dengan perpaduan navy, biru safir, dan teal modern.", sidebar: "#1a3152", accent: "#347fc8", surface: "#f2f6fb", highlight: "#e3eef7" },
-  { id: "veltrix-dark" as const, name: "SATRIA Midnight", description: "Mode gelap yang tenang dengan panel slate, aksen safir, dan kontras yang nyaman.", sidebar: "#111827", accent: "#3b82f6", surface: "#0f172a", highlight: "#24344d" },
+  { id: "forest" as const, name: "STEBIA Forest", description: "Tema hijau institusional yang sudah menjadi identitas awal SATRIA.", sidebar: "#244936", accent: "#315d43", surface: "#f3f5f2", highlight: "#e6ede3" },
+  { id: "apex" as const, name: "Apex Inspired", description: "Adaptasi gaya Apex Dashboard: navy modern, aksen teal-biru, panel bersih, dan hierarki visual yang tegas.", sidebar: "#202d43", accent: "#287d86", surface: "#f3f6f9", highlight: "#e5f0f2" },
+  { id: "veltrix-dark" as const, name: "Veltrix Dark", description: "Tema gelap bergaya dashboard Veltrix: sidebar gelap, panel slate, kontras nyaman, dan aksen biru-teal.", sidebar: "#111827", accent: "#3b82f6", surface: "#0f172a", highlight: "#24344d" },
+  { id: "satria-signature" as const, name: "SATRIA Signature", description: "Tema baru SATRIA: midnight navy, biru safir, teal, dan aksen emas hangat dengan tampilan premium-institusional.", sidebar: "#142440", accent: "#168b91", surface: "#f3f6fb", highlight: "#e8f1f7" },
 ] as const;
 
 export default function AppearancePage() {
